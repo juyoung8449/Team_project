@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>대나무 공방 - 13단계 완성 작품 전시</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f2ead8;
+      --gold: #d7ad6c;
+      --line: rgba(232, 214, 174, .18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: #101714; color: var(--ink);
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+    #scene { position: fixed; inset: 0; }
+    #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #scene canvas:focus-visible { outline: 2px solid var(--gold); outline-offset: -5px; }
+    .vignette {
+      position: fixed; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, rgba(10, 15, 13, .35), transparent 55%),
+        linear-gradient(0deg, rgba(8, 12, 10, .7), transparent 35%);
+    }
+    #interface { position: fixed; inset: 0; pointer-events: none; }
+    .topbar {
+      position: absolute; top: 26px; right: clamp(24px, 4.2vw, 66px);
+      left: clamp(24px, 4.2vw, 66px); display: flex;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 39px; height: 39px; place-items: center;
+      border: 1px solid rgba(215, 173, 108, .65); border-radius: 50%;
+      color: var(--gold); font: 19px Georgia, serif;
+    }
+    .brand-copy { display: grid; gap: 3px; }
+    .brand-copy small { color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: .22em; }
+    .brand-copy strong { font-size: 14px; font-weight: 600; letter-spacing: .08em; }
+    .stage-chip {
+      display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 9px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(21, 29, 26, .64); color: #e8dfcc; font-size: 12px;
+      backdrop-filter: blur(12px);
+    }
+    .stage-chip b {
+      display: grid; width: 27px; height: 27px; place-items: center;
+      border-radius: 50%; background: var(--gold); color: #20231c;
+      font: 12px Georgia, serif;
+    }
+    .intro {
+      position: absolute; top: 105px;
+      left: clamp(32px, 7vw, 112px); width: min(390px, 36vw);
+    }
+    .eyebrow {
+      margin: 0 0 19px; color: var(--gold); font-size: 10px;
+      font-weight: 700; letter-spacing: .2em;
+    }
+    h1 {
+      margin: 0; font: 500 clamp(32px, 3.5vw, 49px)/1.35 "Batang", "Nanum Myeongjo", serif;
+      letter-spacing: -.08em; text-shadow: 0 3px 24px rgba(0, 0, 0, .35);
+    }
+    h1 em { color: #d9c294; font-style: normal; }
+    .intro p:last-child { color: #c7c7b8; font-size: 13px; line-height: 1.8; word-break: keep-all; }
+    .hint {
+      position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+      width: min(460px, calc(100% - 48px)); padding: 16px 20px;
+      border: 1px solid var(--line); border-radius: 14px;
+      background: rgba(25, 34, 31, .9); color: #ded8c8;
+      text-align: center; font-size: 12px; line-height: 1.7;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+    }
+    .hint span { color: var(--gold); margin-right: 8px; }
+    #load-error {
+      position: fixed; inset: 0; z-index: 5; display: none; place-items: center;
+      padding: 24px; background: #17211e; color: #f1dfbf; text-align: center;
+    }
+    #load-error.is-visible { display: grid; }
+    @media (max-width: 700px) {
+      .topbar { top: 18px; right: 18px; left: 18px; }
+      .brand-copy small { display: none; }
+      .intro { top: 125px; left: 24px; width: calc(100% - 48px); }
+      .eyebrow { margin-bottom: 8px; }
+      h1 { font-size: 28px; }
+      .intro p:last-child { margin-top: 8px; }
+      .hint { bottom: 20px; }
+      .vignette { background: linear-gradient(0deg, rgba(8, 12, 10, .7), transparent 35%); }
+    }
+  </style>
+  <link rel="stylesheet" href="assets/stage-restart.css">
+  <script defer src="assets/stage-restart.js"></script>
+</head>
+<body>
+  <div id="scene" aria-label="완성된 화살을 전시하는 회전식 진열대"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <main id="interface">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">竹</div>
+        <div class="brand-copy"><small>HANDCRAFT WORKSHOP</small><strong>대나무 공방</strong></div>
+      </div>
+      <div class="stage-chip"><b>13</b><span>13단계 · 완성 작품 전시</span></div>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">STAGE 13 &nbsp; / &nbsp; EXHIBITION</p>
+      <h1>정성으로 완성한<br><em>나만의 화살</em></h1>
+      <p>빛 아래 놓인 화살을 여러 방향에서 감상해 보세요.</p>
+    </section>
+    <div class="hint"><span aria-hidden="true">↔</span>턴테이블을 누른 채 좌우로 끌어 돌려보세요.<br>키보드 방향키로도 돌릴 수 있습니다.</div>
+  </main>
+  <div id="load-error" role="alert">3D 장면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해주세요.</div>
+  <script src="../additionalAssets/Bamboo.js"></script>
+  <script src="assets/carved-nock.js"></script>
+  <script src="assets/fletching-arrow.js"></script>
+  <script src="assets/stage-pointer.js"></script>
+  <script type="module">
+    const errorScreen = document.getElementById("load-error");
+    import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
+      const host = document.getElementById("scene");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x101714);
+      scene.fog = new THREE.Fog(0x101714, 16, 30);
+      const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      renderer.domElement.tabIndex = 0;
+      renderer.domElement.setAttribute("aria-label", "턴테이블. 좌우 방향키로 화살 돌리기");
+      host.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xb7c9b5, 0x111513, 0.65));
+      const spotlight = new THREE.SpotLight(0xffe1ad, 180, 20, Math.PI / 7, 0.45, 2);
+      spotlight.position.set(-1.5, 7, 3);
+      spotlight.target.position.set(0, 0.9, 0);
+      spotlight.castShadow = true;
+      spotlight.shadow.mapSize.set(2048, 2048);
+      spotlight.shadow.bias = -0.00015;
+      scene.add(spotlight, spotlight.target);
+      const fillLight = new THREE.SpotLight(0xd0e3d4, 90, 18, Math.PI / 6, 0.7, 2);
+      fillLight.position.set(3.5, 5, -3);
+      fillLight.target.position.set(0, 0.8, 0);
+      scene.add(fillLight, fillLight.target);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(60, 60),
+        new THREE.MeshStandardMaterial({ color: 0x1b2520, roughness: 0.9 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.6;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x3c2c21, roughness: 0.55, metalness: 0.12 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0x9a7848, roughness: 0.34, metalness: 0.7 });
+      const felt = new THREE.MeshStandardMaterial({ color: 0x263a32, roughness: 0.9 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 0.72, 64), darkWood);
+      base.position.y = -0.24;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      scene.add(base);
+
+      const turntable = new THREE.Group();
+      turntable.rotation.y = -0.32;
+      scene.add(turntable);
+      const platter = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.22, 96), darkWood);
+      platter.position.y = 0.2;
+      platter.castShadow = true;
+      platter.receiveShadow = true;
+      turntable.add(platter);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.01, 0.025, 12, 96), gold);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.32;
+      turntable.add(rim);
+      const surface = new THREE.Mesh(new THREE.CylinderGeometry(1.97, 1.97, 0.025, 96), felt);
+      surface.position.y = 0.32;
+      surface.receiveShadow = true;
+      turntable.add(surface);
+
+      for (const x of [-0.8, 0.8]) {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.035, 32), gold);
+        foot.position.set(x, 0.35, 0);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.035, 0.26, 16), gold);
+        post.position.set(x, 0.49, 0);
+        const cradle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.014, 10, 32, Math.PI), gold);
+        cradle.rotation.z = Math.PI;
+        cradle.position.set(x, 0.63, 0);
+        for (const part of [foot, post, cradle]) {
+          part.castShadow = true;
+          turntable.add(part);
+        }
+      }
+
+      const {
+        arrow, shaftLength, shaftRadius, arrowScale, featherScale,
+        targetY, arrowFeatherOrientation, createFeather
+      } = createFletchingArrow(THREE);
+      for (const side of [-1, 1]) {
+        const feather = createFeather(side);
+        feather.position.set(0, targetY, -side * shaftRadius);
+        feather.quaternion.copy(arrowFeatherOrientation);
+        feather.scale.setScalar(featherScale / arrowScale);
+        arrow.add(feather);
+      }
+      arrow.rotation.z = -Math.PI / 2;
+      arrow.position.set(-shaftLength / 2, 0.65, 0);
+      turntable.add(arrow);
+
+      const pointer = new THREE.Vector2();
+      const raycaster = new THREE.Raycaster();
+      const intersectPointerTargets = createPointerHitTest(THREE, camera, renderer, raycaster, pointer);
+      let activePointer = null;
+      let lastX = 0;
+      function updatePointer(event) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
+          1 - (event.clientY - rect.top) / rect.height * 2);
+        camera.updateMatrixWorld(true);
+        turntable.updateMatrixWorld(true);
+        raycaster.setFromCamera(pointer, camera);
+      }
+      renderer.domElement.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || activePointer !== null) return;
+        updatePointer(event);
+        if (!intersectPointerTargets([turntable]).length) return;
+        activePointer = event.pointerId;
+        lastX = event.clientX;
+        renderer.domElement.setPointerCapture(event.pointerId);
+        renderer.domElement.focus({ preventScroll: true });
+        renderer.domElement.style.cursor = "grabbing";
+        event.preventDefault();
+      });
+      renderer.domElement.addEventListener("pointermove", (event) => {
+        if (activePointer === event.pointerId) {
+          turntable.rotation.y += (event.clientX - lastX) * 0.01;
+          lastX = event.clientX;
+          event.preventDefault();
+          return;
+        }
+        if (activePointer !== null) return;
+        updatePointer(event);
+        renderer.domElement.style.cursor = intersectPointerTargets([turntable]).length ? "grab" : "default";
+      });
+      function finishDrag(event) {
+        if (activePointer !== event.pointerId) return;
+        activePointer = null;
+        if (renderer.domElement.hasPointerCapture(event.pointerId)) {
+          renderer.domElement.releasePointerCapture(event.pointerId);
+        }
+        renderer.domElement.style.cursor = "default";
+      }
+      renderer.domElement.addEventListener("pointerup", finishDrag);
+      renderer.domElement.addEventListener("pointercancel", finishDrag);
+      renderer.domElement.addEventListener("lostpointercapture", finishDrag);
+      renderer.domElement.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        turntable.rotation.y += event.key === "ArrowRight" ? 0.15 : -0.15;
+        event.preventDefault();
+      });
+
+      function resize() {
+        const width = Math.max(1, host.clientWidth);
+        const height = Math.max(1, host.clientHeight);
+        camera.aspect = width / height;
+        const distance = Math.max(10.9, 5.2 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * 0.85));
+        const previousTarget = new THREE.Vector3(width > 900 ? -0.9 : 0, width <= 700 ? 1.5 : 0.65, 0);
+        const target = new THREE.Vector3(0, 0.65, 0);
+        camera.position.set(0, 5.8, 9.2).multiplyScalar(distance / 10.9);
+        camera.position.sub(previousTarget).multiplyScalar(1 / 3.1).add(target);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      renderer.setAnimationLoop(() => renderer.render(scene, camera));
+    }).catch((error) => {
+      console.error("Three.js failed to load; the exhibition could not start.", error);
+      errorScreen.classList.add("is-visible");
+    });
+  </script>
+</body>
+</html>
