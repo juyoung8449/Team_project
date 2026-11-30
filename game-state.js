@@ -29,7 +29,8 @@ class GameSession {
   }
 
   resetAttempt() {
-    if (this.phase !== "stage") throw new Error("플레이 중에만 다시 도전할 수 있습니다.");
+    if (this.phase !== "stage" && this.phase !== "gameover") throw new Error("플레이 중에만 다시 도전할 수 있습니다.");
+    this.phase = "stage";
     this.notify();
   }
 

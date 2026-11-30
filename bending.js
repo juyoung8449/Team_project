@@ -162,11 +162,8 @@ class BambooBendingGame {
     this.onUp = (event) => {
       if (!this.dragging || event.pointerId !== this.pointerId) return;
       this.lastInteractionAt = performance.now();
-      if (this.heat >= HEAT_MIN_SECONDS) this.finishHeating();
-      else {
-        this.stopDrag();
-        this.emit();
-      }
+      this.stopDrag();
+      this.emit();
     };
     this.onCancel = (event) => {
       if (event.pointerId !== this.pointerId) return;
@@ -297,7 +294,15 @@ class BambooBendingGame {
     }
     this.state = "animating";
     this.marker.visible = false;
-    this.animation = { kind, zone: this.zone, start: performance.now(), progress: 0, baseX: this.wood.position.x };
+    this.animation = {
+      kind,
+      zone: this.zone,
+      start: performance.now(),
+      progress: 0,
+      baseX: this.wood.position.x,
+      startPosition: this.zone === 1 ? this.wood.position.clone() : null,
+      targetPosition: this.zone === 1 ? new THREE.Vector3(0, 1.5, 0) : null
+    };
     this.emit();
   }
 
@@ -349,6 +354,7 @@ class BambooBendingGame {
     if (animation.kind === "success") {
       this.bends[animation.zone] = animation.progress;
       this.updatePose();
+      if (animation.zone === 1) this.wood.position.lerpVectors(animation.startPosition, animation.targetPosition, animation.progress);
     } else if (animation.kind === "cooling") {
       this.materials.forEach((material, index) => material.color.lerpColors(animation.colors[index], this.cooledColor, animation.progress));
     } else if (animation.kind === "under") {

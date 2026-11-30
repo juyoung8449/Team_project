@@ -20,7 +20,6 @@ class WoodworkGame {
     this.halfLength = 0.825;
     this.halfWidth = 0.3 * WOOD_CROSS_SECTION_SCALE;
     this.chips = [];
-    this.falling = [];
     this.dust = [];
     this.matrix = new THREE.Matrix4();
     this.makeBoard();
@@ -40,8 +39,6 @@ class WoodworkGame {
     w.table.add(this.board);
     this.chipGeometry = new THREE.BoxGeometry(1, 1, 1);
     this.chipMaterial = w.material(0x39251d);
-    this.debrisGeometry = new THREE.BoxGeometry(1, 1, 1);
-    this.debrisMaterial = w.material(0x39251d);
     const count = 72;
     const length = this.halfLength * 2 / count;
     for (let i = 0; i < count; i++) {
@@ -216,12 +213,6 @@ class WoodworkGame {
     this.removedOuterArea += chip.weight;
     this.matrix.makeScale(0, 0, 0);
     this.surface.setMatrixAt(index, this.matrix);
-    if (this.falling.length >= 80 || this.workshop.reducedMotion.matches) return;
-    const mesh = new THREE.Mesh(this.debrisGeometry, this.debrisMaterial);
-    mesh.position.set(chip.x, WOOD_THICKNESS / 2, chip.z);
-    mesh.scale.set(chip.length, WOOD_THICKNESS, chip.width);
-    this.board.add(mesh);
-    this.falling.push({ mesh, z: chip.z, start: performance.now(), direction: Math.sign(chip.z) || 1 });
   }
 
   addDust(point) {
@@ -242,9 +233,7 @@ class WoodworkGame {
     this.rotationTarget = 0;
     this.removedOuterArea = 0;
     this.workshop.updateCarvingFov();
-    this.guides.visible = true;
-    for (const item of this.falling) this.board.remove(item.mesh);
-    this.falling.length = 0;
+    if (this.guides) this.guides.visible = false;
     this.dust.length = 0;
     this.dustMesh.count = 0;
     this.chips.forEach((chip, index) => {
@@ -259,6 +248,7 @@ class WoodworkGame {
 
   activate() {
     this.active = true;
+    this.guides.visible = true;
     this.canvas.parentElement.classList.add("playing");
     this.workshop.updateCarvingFov();
     this.onChange(this.result());
@@ -284,6 +274,7 @@ class WoodworkGame {
     this.active = false;
     this.stopDrag();
     if (this.saw) this.saw.visible = false;
+    if (this.guides) this.guides.visible = false;
     this.board.rotation.y = 0;
     this.rotationTarget = 0;
     this.canvas.parentElement.classList.remove("playing");
@@ -304,11 +295,7 @@ class WoodworkGame {
     materials.forEach((material) => material.dispose());
   }
 
-  clearDebris() {
-    // 떨어지는 조각은 본체와 별도 지오메트리·재질을 공유합니다.
-    // 모두 씬과 배열에서 제거한 뒤 공유 자원을 한 번만 해제해야 본체가 사라지지 않습니다.
-    for (const item of this.falling) this.board.remove(item.mesh);
-    this.falling.length = 0;
+  clearDust() {
     this.dust.length = 0;
     if (this.dustMesh) {
       this.board.remove(this.dustMesh);
@@ -316,12 +303,6 @@ class WoodworkGame {
       this.dustGeometry.dispose();
       this.dustMaterial.dispose();
       this.dustMesh = null;
-    }
-    if (this.debrisGeometry) {
-      this.debrisGeometry.dispose();
-      this.debrisMaterial.dispose();
-      this.debrisGeometry = null;
-      this.debrisMaterial = null;
     }
   }
 
@@ -341,7 +322,7 @@ class WoodworkGame {
 
   unfold(onComplete) {
     this.stop();
-    this.clearDebris();
+    this.clearDust();
     this.clearTools();
     // 성공 시 남아 있던 바깥 조각을 마무리 정리합니다.
     this.chips.forEach((chip) => { if (!chip.inner) chip.removed = true; });
@@ -373,17 +354,6 @@ class WoodworkGame {
 
   update(now) {
     if (this.blade) this.blade.position.x = this.dragging && !this.workshop.reducedMotion.matches ? Math.sin(now / 65) * 0.065 : 0;
-    for (let i = this.falling.length - 1; i >= 0; i--) {
-      const item = this.falling[i];
-      const t = (now - item.start) / 700;
-      item.mesh.position.z = item.z + item.direction * t * 0.2;
-      item.mesh.position.y = WOOD_THICKNESS / 2 - t * t * 1.1;
-      item.mesh.rotation.x = item.direction * t * 2;
-      if (t >= 1) {
-        this.board.remove(item.mesh);
-        this.falling.splice(i, 1);
-      }
-    }
     if (this.dustMesh) {
       this.dust = this.dust.filter((item) => now - item.start < 500);
       this.dust.forEach((item, index) => {
@@ -436,7 +406,7 @@ class WoodworkGame {
     this.canvas.removeEventListener("pointercancel", this.onStop);
     this.canvas.removeEventListener("lostpointercapture", this.onStop);
     this.canvas.removeEventListener("pointerleave", this.onLeave);
-    this.clearDebris();
+    this.clearDust();
     this.clearTools();
     this.workshop.table.remove(this.board);
     this.disposeGroup(this.board);

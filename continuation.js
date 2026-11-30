@@ -8,15 +8,16 @@ class ContinuationGame {
     this.camera = workshop.camera;
     this.canvas = workshop.renderer.domElement;
     this.scene = workshop.scene;
+    this.retryButton = document.getElementById("continuation-retry");
     this.steps = [
       ["활 몸체 다듬기", "자귀로 활 몸체를 좌우로 문질러 매끄럽게 다듬어 봐!", "wipe_lr"],
-      ["소힘줄에 풀 먹이기", "소힘줄을 위에서 아래로 쭉쭉 빗어 내려줘!", "comb_down"],
+      ["소힘줄에 풀 먹이기", "소힘줄을 위에서 아래로 5번 빗어 내려줘!", "comb_down"],
       ["소힘줄 붙이기", "풀 먹인 소힘줄을 활 안쪽 면을 따라 길게 붙여보자!", "curve_drag"],
       ["활 양끝 다듬기", "점선을 따라 활 양끝에 시위를 걸 홈을 파줘!", "cut_tip"],
-      ["활 뒤집어 펴기", "지지대 끝을 15번 연속 톡톡 터치해 끈을 감아줘!", "spiral_wrap"],
+      ["활 뒤집어 펴기", "지지대 끝을 10초 안에 30번 연속 톡톡 터치해 끈을 감아줘!", "spiral_wrap"],
       ["활시위 걸기", "한쪽에 걸린 시위를 반대편 끝까지 천천히 당겨 걸어봐!", "pull_string"],
       ["활 전체 다듬기", "거친 표면을 좌우로 문질러 윤기가 나게 마감하자!", "wipe_lr"],
-      ["활시위 당겨보기", "마지막이야! 시위를 뒤로 쭉 당겨 탄성을 확인해 봐!", "draw_bow"]
+      ["활시위 당겨보기", "시위를 원 안에 맞춰 당긴 채 4초 동안 유지해 탄성을 확인해 봐!", "draw_bow"]
     ];
     this.room = workshop.room;
     this.hwarang = workshop.hwarang;
@@ -46,6 +47,7 @@ class ContinuationGame {
     document.getElementById("replay-game").addEventListener("click", () => location.reload());
     document.getElementById("retry-archery").addEventListener("click", () => this.outro.restart());
     document.getElementById("next-ceremony").addEventListener("click", () => this.outro.startCeremony());
+    this.retryButton.addEventListener("click", () => this.retryStep());
     this.canvas.addEventListener("pointerdown", (event) => this.pointerStart(event));
     this.canvas.addEventListener("pointermove", (event) => this.pointerMove(event));
     this.canvas.addEventListener("pointerup", (event) => this.pointerEnd(event));
@@ -67,8 +69,13 @@ class ContinuationGame {
   }
 
   setStep(index) {
+    setHelpOpen(false);
+    document.getElementById("continuation-dialogue").hidden = true;
+    this.preparingStage = false;
     this.index = index;
     this.state = `STEP_${index + 1}`;
+    this.retryButton.hidden = false;
+    this.retryButton.disabled = true;
     this.pointerDown = false;
     this.awaitingIntro = true;
     this.guide.setInteracting(false);
@@ -77,16 +84,35 @@ class ContinuationGame {
     document.getElementById("continuation-step").textContent = `STEP ${String(index + 7).padStart(2, "0")} / 14`;
     document.getElementById("continuation-title").textContent = title;
     document.getElementById("continuation-text").textContent = text;
-    document.getElementById("continuation-meter-label").textContent = index === 7 ? "활의 탄성" : index === 4 ? "끈 감기" : "제작 진행도";
+    document.getElementById("stage-description").textContent = text;
+    document.getElementById("stage-rule-text").hidden = true;
+    document.getElementById("heat-rules").hidden = true;
+    document.getElementById("winding-status").hidden = true;
+    document.getElementById("continuation-meter-label").textContent = index === 7 ? "시위 유지" : index === 4 ? "끈 감기" : "제작 진행도";
+    const timer = document.getElementById("continuation-time");
+    timer.hidden = index !== 4;
+    timer.textContent = "10.0초";
+    const count = document.getElementById("continuation-count");
+    count.hidden = index !== 4;
+    count.textContent = "0 / 30회";
+    document.getElementById("continuation-rapid-cue").hidden = true;
     this.setProgress(0);
-    stageUI.showIntro(index + 7, title, text, "", document.getElementById("continuation-dialogue"), () => {
+    stageUI.showIntro(index + 7, title, text, "", document.getElementById("continuation-progress"), () => {
       this.awaitingIntro = false;
       this.hwarang.setExpression(index === 2 || index === 4 || index >= 6 ? "happy" : "default");
+      const baseFov = THREE.MathUtils.degToRad(38);
+      const aspectScale = Math.min(this.camera.aspect, 1);
+      const workFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(baseFov / 2) / aspectScale));
+      this.moveCamera(this.workshop.workPosition.clone(), this.workshop.workTarget.clone(), workFov);
+      if (index === 0) {
+        this.preparingStage = true;
+        this.bow.startStageSevenPrep();
+        return;
+      }
+      this.retryButton.disabled = false;
       this.bow.setStep(this.state);
+      this.guide.hand.scale.setScalar(index === 3 || index === 4 ? .5 : 1);
       this.guide.playGesture(gesture, this.state);
-      this.moveCamera(new THREE.Vector3(0, 5.8, 11.8).add(this.workshop.roomOffset), new THREE.Vector3(0, 1.7, 0).add(this.workshop.roomOffset), 52, () => {
-        this.cameraHold = this.workshop.clock.elapsedTime + 1;
-      });
     });
   }
 
@@ -100,11 +126,6 @@ class ContinuationGame {
     };
   }
 
-  zoomToWork() {
-    this.moveCamera(new THREE.Vector3(0, this.index === 3 || this.index === 4 ? 9.3 : 8.8, 7.5).add(this.workshop.roomOffset),
-      new THREE.Vector3(0, 2.45, .2).add(this.workshop.roomOffset), 52);
-  }
-
   setProgress(value) {
     const percent = Math.round(value * 100);
     document.getElementById("continuation-value").textContent = `${percent}%`;
@@ -112,34 +133,62 @@ class ContinuationGame {
     stageUI.updateProgress(this.index + 7, this.index + 6, percent);
   }
 
-  finishInteraction() {
-    stageUI.showPraise(80);
+  updateWindingHud() {
+    const cue = document.getElementById("continuation-rapid-cue");
+    const count = document.getElementById("continuation-count");
+    const active = this.index === 4;
+    count.hidden = !active;
+    count.textContent = `${this.bow.windingTaps} / 30회`;
+    cue.hidden = !active || this.bow.windingTaps === 0 || this.bow.windingTaps >= 30;
+    if (cue.hidden) return;
+    const target = this.bow.windingTarget.getWorldPosition(new THREE.Vector3());
+    target.project(this.camera);
+    const rect = this.canvas.getBoundingClientRect();
+    cue.style.left = `${rect.left + (target.x + 1) * rect.width / 2}px`;
+    cue.style.top = `${rect.top + (1 - target.y) * rect.height / 2}px`;
+  }
+
+  retryStep() {
+    if (!this.active || this.awaitingIntro || this.outro.phase !== "idle" || this.celebration) return;
     this.pointerDown = false;
+    this.cameraMove = null;
+    this.cameraHold = null;
+    this.bow.endInteraction();
+    this.bow.setStep(this.state);
+    this.hwarang.setExpression("default");
+    this.guide.setInteracting(false);
+    this.guide.playGesture(this.steps[this.index][2], this.state);
+    this.setProgress(0);
+  }
+
+  finishInteraction() {
+    this.pointerDown = false;
+    this.retryButton.disabled = true;
     this.guide.playGesture(null);
     this.hwarang.setExpression("happy");
-    this.moveCamera(new THREE.Vector3(0, 5.8, 11.8).add(this.workshop.roomOffset), new THREE.Vector3(0, 1.7, 0).add(this.workshop.roomOffset), 52);
     this.bow.startCutscene();
   }
 
   pointerStart(event) {
-    if (!this.active || this.awaitingIntro || event.button !== 0 || !event.isPrimary) return;
+    if (!this.active || this.awaitingIntro || this.preparingStage || event.button !== 0 || !event.isPrimary) return;
     if (this.outro.phase !== "idle") {
       this.outro.pointerDown(event);
       return;
     }
     if (this.bow.cutscene || this.cameraMove) return;
-    if (this.cameraHold) { this.zoomToWork(); return; }
     this.guide.setInteracting(true);
     const point = this.bow.pick(event, this.camera, this.canvas);
     if (this.state === "STEP_5") {
       const completed = this.bow.startInteraction(point);
       this.setProgress(this.bow.progress);
+      this.updateWindingHud();
       if (completed) this.finishInteraction();
       return;
     }
     this.pointerDown = true;
     this.canvas.setPointerCapture(event.pointerId);
     this.bow.startInteraction(point);
+    this.setProgress(this.bow.progress);
   }
 
   pointerMove(event) {
@@ -175,7 +224,13 @@ class ContinuationGame {
     document.getElementById("outro-actions").hidden = mode !== "result";
     document.getElementById("final-actions").hidden = mode !== "finished";
     document.getElementById("continuation-progress").hidden = mode !== "craft";
-    document.getElementById("continuation-dialogue").hidden = mode === "archery";
+    document.getElementById("continuation-dialogue").hidden = mode === "archery" || mode === "craft";
+    document.getElementById("continuation-help-button").hidden = mode !== "craft";
+    if (mode !== "craft") {
+      setHelpOpen(false);
+      document.getElementById("continuation-rapid-cue").hidden = true;
+    }
+    this.retryButton.hidden = mode !== "craft";
     stageUI.track.hidden = mode !== "craft";
     if (mode === "result" && this.outro.hitCount > 0) {
       stageUI.showPraise(this.outro.hitCount === 3 ? 100 : this.outro.hitCount === 2 ? 90 : 80);
@@ -190,7 +245,21 @@ class ContinuationGame {
   update(time, delta) {
     if (this.outro.phase !== "idle") { this.outro.update(time, delta); return; }
     if (this.awaitingIntro) return;
-    if (this.cameraHold && time >= this.cameraHold) this.zoomToWork();
+    if (this.celebration) {
+      const progress = Math.min((time - this.celebration.start) / 1, 1);
+      const rise = THREE.MathUtils.clamp(progress / 0.2, 0, 1);
+      const settle = THREE.MathUtils.clamp((progress - 0.8) / 0.2, 0, 1);
+      const lift = rise < 1 ? rise * rise * (3 - 2 * rise) * 0.32
+        : 0.32 * (1 - settle * settle * (3 - 2 * settle));
+      this.bow.group.position.y = this.celebration.baseY + lift;
+      if (progress === 1) {
+        this.bow.group.position.y = this.celebration.baseY;
+        this.celebration = null;
+        if (this.index === 7) this.outro.start();
+        else this.setStep(this.index + 1);
+      }
+      return;
+    }
     if (this.cameraMove) {
       const move = this.cameraMove;
       const progress = Math.min((time - move.start) / (this.workshop.reducedMotion.matches ? .01 : .65), 1);
@@ -202,12 +271,49 @@ class ContinuationGame {
       this.camera.updateProjectionMatrix();
       if (progress === 1) { this.cameraMove = null; if (move.complete) move.complete(); }
     }
+    if (this.preparingStage) {
+      if (this.bow.updateStageSevenPrep(delta)) {
+        this.preparingStage = false;
+        this.awaitingIntro = false;
+        this.retryButton.disabled = false;
+        this.bow.setStep(this.state);
+        this.guide.hand.scale.setScalar(1);
+        this.guide.playGesture(this.steps[this.index][2], this.state);
+      }
+      return;
+    }
     this.guide.update(time);
-    if (this.bow.update(time, delta)) {
-      if (this.index === 7) {
-        this.cameraMove = null;
-        this.outro.start();
-      } else this.setStep(this.index + 1);
+    const completed = this.bow.update(time, delta);
+    if (this.index === 4) {
+      document.getElementById("continuation-time").textContent = `${Math.max(0, this.bow.windingRemaining).toFixed(1)}초`;
+    }
+    this.updateWindingHud();
+    if (this.state === "STEP_8" && this.bow.drawHoldActive) this.setProgress(this.bow.progress);
+    if (this.bow.windingFailed) {
+      this.bow.windingFailed = false;
+      this.pointerDown = false;
+      this.awaitingIntro = true;
+      this.retryButton.disabled = true;
+      this.guide.playGesture(null);
+      stageUI.showIntro(
+        this.index + 7,
+        "미션 실패",
+        "10초 안에 30번 연속 터치하지 못했어. 11단계 처음부터 다시 시작하자.",
+        "",
+        document.getElementById("continuation-progress"),
+        () => {
+          this.awaitingIntro = false;
+          this.bow.setStep(this.state);
+          this.guide.playGesture(this.steps[this.index][2], this.state);
+          this.setProgress(0);
+          this.retryButton.disabled = false;
+        }
+      );
+      return;
+    }
+    if (completed) {
+      stageUI.showPraise(100);
+      this.celebration = { start: time, baseY: this.bow.group.position.y };
     }
   }
 }

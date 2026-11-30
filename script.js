@@ -5,7 +5,6 @@ const stagePanel = document.getElementById("stage-panel");
 const startButton = document.getElementById("start-button");
 const backButton = document.getElementById("back-button");
 const retryButton = document.getElementById("retry-button");
-const finishButton = document.getElementById("finish-button");
 const stageTitle = document.getElementById("stage-title");
 const stageDescription = document.getElementById("stage-description");
 const speech = document.getElementById("speech");
@@ -14,32 +13,23 @@ const resultDialog = document.getElementById("result-dialog");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const stageUI = new StageUI(reducedMotion);
 const helpButton = document.getElementById("help-button");
+const continuationHelpButton = document.getElementById("continuation-help-button");
 const helpPanel = document.getElementById("help-panel");
-const rotationSlider = document.getElementById("rotation-slider");
-const rotationValue = document.getElementById("rotation-value");
-const rotationName = document.getElementById("rotation-name");
 const bendingControls = document.getElementById("bending-controls");
 const bendingActions = document.getElementById("bending-actions");
 const bendingRetry = document.getElementById("bending-retry");
 const heatFinish = document.getElementById("heat-finish");
-const bendingFinish = document.getElementById("bending-finish");
 const woodActions = document.getElementById("wood-actions");
 const woodRetry = document.getElementById("wood-retry");
-const woodFinish = document.getElementById("wood-finish");
 const resultButton = document.getElementById("result-button");
 const assemblyInfo = document.getElementById("assembly-info");
 const assemblyActions = document.getElementById("assembly-actions");
 const assemblyRetry = document.getElementById("assembly-retry");
-const assemblyStart = document.getElementById("assembly-start");
-const glueInfo = document.getElementById("glue-info");
 const glueChoices = document.getElementById("glue-choices");
-const glueActions = document.getElementById("glue-actions");
-const glueFinish = document.getElementById("glue-finish");
 const windingInfo = document.getElementById("winding-info");
 const windingPad = document.getElementById("winding-pad");
 const windingActions = document.getElementById("winding-actions");
 const windingRetry = document.getElementById("winding-retry");
-const windingFinish = document.getElementById("winding-finish");
 
 let workshop;
 let bending;
@@ -47,11 +37,12 @@ let woodwork;
 let assembly;
 let glue;
 let winding;
+let earlyProgressStage = 0;
 const game = new GameSession(updateStatus);
 let pendingBendingRetry = false;
-let pendingAssemblySuccess = false;
-let pendingWindingSuccess = false;
-let nextButtonPressed = false;
+let pendingStageRetry = null;
+let pendingFailureView = null;
+let glueSelectionError = false;
 let tutorialKey = null;
 let tutorialDismissed = false;
 let tutorialDismissedAt = 0;
@@ -61,28 +52,31 @@ let rapidHitAnimation = null;
 let heatOverlayLayout = null;
 
 const earlyInstructions = [
-  "대나무 양쪽 가이드선을 따라 끝까지 드래그해 외곽선을 따세요.",
-  "대나무를 드래그해서 불꽃 위로 가져가 좌우로 움직이며 가열하세요!",
-  "가이드 바깥을 넓게 드래그해 물소뿔을 다듬으세요.",
-  "10초 안에 화면을 50번 빠르게 터치해 부품을 결합하세요.",
-  "각궁에 맞는 풀을 고르고 두 부품 위를 붓으로 칠하세요.",
-  "가이드 원이나 빈 작업 화면에서 한 방향으로 크게 원을 그려 밧줄을 감아주세요."
+  "대나무 양쪽 가이드선을 처음부터 끝까지 따라 그어 완성해 봐.",
+  "대나무 상단을 불꽃 위로 끌어올려 좌우로 흔들어 구워봐!",
+  "점선을 따라 물소뿔 양끝을 드래그해 다듬어 봐.",
+  "10초 안에 화면을 50번 빠르게 터치해 부품을 결합해.",
+  "각궁에 맞는 풀을 고르고 두 부품 위를 붓으로 칠해 봐.",
+  "가이드 원이나 빈 작업 화면에서 한 방향으로 크게 원을 그려 밧줄을 감아 줘."
 ];
 
 function bendingInstruction(zone) {
   return zone === 0
-    ? "대나무를 드래그해서 불꽃 위로 가져가 좌우로 움직이며 가열하세요!"
-    : "이제 아래쪽 부분을 불꽃 위로 가져가 가열하세요!";
+    ? "대나무 상단을 불꽃 위로 끌어올려 좌우로 흔들어 구워봐!"
+    : "대나무 하단을 불꽃 위로 끌어올려 좌우로 흔들어 구워봐!";
 }
 
 function showEarlyIntro(number, onConfirm) {
   const rule = document.getElementById("stage-rule-text").textContent;
+  const progress = document.getElementById("early-craft-progress");
+  const target = progress.hidden ? stageUI.track : progress;
   stageUI.showIntro(number, stageTitle.textContent, earlyInstructions[number - 1], rule,
-    document.getElementById("early-dialogue"), onConfirm);
+    target, onConfirm);
 }
 
 function updateStatus(state) {
   updateStageProgress(state);
+  updateEarlyCraftProgress(state);
   document.getElementById("stage-step").textContent = `STEP ${String(state.stage).padStart(2, "0")} / 14`;
   const canPlay = state.phase === "stage" && state.stage === 1;
   const canBend = state.phase === "stage" && state.stage === 2;
@@ -92,74 +86,66 @@ function updateStatus(state) {
   const canWind = state.phase === "stage" && state.stage === 6;
   stagePanel.classList.toggle("bending", canBend);
   stagePanel.classList.toggle("winding", canWind);
+  stagePanel.classList.toggle("trimming", canSaw);
   stageUI.track.classList.toggle("bending-progress", canBend);
   retryButton.disabled = !canPlay;
-  finishButton.disabled = !canPlay || !workshop || !workshop.carving || !workshop.carvingResult().passed;
-  rotationSlider.disabled = !canPlay && !(canSaw && woodwork && woodwork.active);
-  rotationName.textContent = canSaw ? "재단물 회전" : "대나무 회전";
-  rotationSlider.setAttribute("aria-label", canSaw ? "재단물 회전 각도" : "대나무 회전 각도");
-  document.getElementById("stage-info").hidden = !canPlay && !(canSaw && woodwork);
   document.getElementById("carving-actions").hidden = !canPlay;
   bendingControls.hidden = !canBend || !bending;
-  bendingActions.hidden = !canBend || !bending;
+  bendingActions.hidden = !canBend || !bending || ["animating", "cooling", "done"].includes(bending.state);
   woodActions.hidden = !canSaw || !woodwork;
   woodRetry.disabled = !canSaw || !woodwork || !woodwork.active;
-  woodFinish.disabled = !canSaw || !woodwork || !woodwork.active || !woodwork.result().passed;
   assemblyInfo.hidden = !canAssemble || !assembly;
   assemblyActions.hidden = !canAssemble || !assembly;
-  glueInfo.hidden = !canGlue || !glue || !["painting", "finishing", "done"].includes(glue.state);
   glueChoices.hidden = !canGlue || !glue || glue.state !== "choosing";
-  glueActions.hidden = !canGlue;
-  glueFinish.disabled = !canGlue || !glue || glue.state !== "done";
   windingInfo.hidden = !canWind || !winding;
-  windingActions.hidden = !canWind || !winding;
+  windingActions.hidden = !canWind || !winding || ["stacking", "tying", "done"].includes(winding.state);
   windingPad.hidden = !canWind || !winding || !["ready", "running"].includes(winding.state);
   document.getElementById("heat-rules").hidden = !canBend;
   document.getElementById("winding-status").hidden = !canWind;
   document.getElementById("stage-rule-text").textContent = state.stage === 1
-    ? `양쪽 가이드선을 각각 ${MIN_TRACE_RATIO * 100}% 이상 따라 그리고 정확도 ${MIN_TRACE_ACCURACY * 100}% 이상을 달성하세요.`
-    : state.stage === 2 ? `각 부분을 ${HEAT_MIN_SECONDS}~${HEAT_MAX_SUCCESS_SECONDS}초 가열하세요. 손을 떼면 시간이 보존되며, 적정 시간에 놓거나 불에서 빼기를 누르면 판정합니다.`
-      : state.stage === 3 ? `가이드 바깥을 넓게 잘라 ${WOOD_CUT_TARGET * 100}% 이상 제거하세요. 가이드 안쪽은 보호됩니다.`
-        : state.stage === 4 ? `${ASSEMBLY_SECONDS}초 안에 ${ASSEMBLY_TARGET}번 터치하세요.`
-          : state.stage === 5 ? "각궁 제작에 알맞은 접착제를 고르고 두 부품을 충분히 칠하세요."
-            : `가이드 원이나 작업 화면에서 한 방향으로 약 ${WIND_INPUT_TURNS}바퀴를 ${WIND_SECONDS}초 안에 감으세요.`;
+    ? "양쪽 가이드선을 처음부터 끝까지 따라가서 진행도 100%를 채워."
+    : state.stage === 2 ? `각 부분을 ${HEAT_MIN_SECONDS}~${HEAT_MAX_SUCCESS_SECONDS}초 가열해. 손을 떼도 시간이 남아 있고, 적정 시간에 놓거나 불에서 빼기 버튼을 누르면 판정돼.`
+      : state.stage === 3 ? "점선을 따라 물소뿔 양끝을 드래그해 다듬어 봐."
+        : state.stage === 4 ? `${ASSEMBLY_SECONDS}초 안에 ${ASSEMBLY_TARGET}번 터치해.`
+          : state.stage === 5 ? "각궁에 맞는 풀을 고르고 두 부품을 충분히 칠해."
+            : `가이드 원이나 작업 화면에서 한 방향으로 약 ${WIND_INPUT_TURNS}바퀴를 ${WIND_SECONDS}초 안에 감아.`;
   if (canPlay && workshop) updateCarvingStatus();
   if (canBend && bending) updateBendingStatus(bending.snapshot());
   if (canSaw && woodwork) updateWoodStatus(woodwork.result());
   if (state.phase === "gameover") {
     stageTitle.textContent = "게임 오버";
-    stageDescription.textContent = "게임 오버! 처음부터 다시 도전해 보세요.";
+    stageDescription.textContent = "게임 오버! 처음부터 다시 도전해 봐.";
   } else if (state.phase === "continuation") {
     stageTitle.textContent = "밧줄 감기 완료!";
-    stageDescription.textContent = "다음 공방에서 각궁을 완성해요.";
+    stageDescription.textContent = "다음 공방에서 각궁을 완성해 보자.";
   } else if (state.phase === "complete") {
     stageTitle.textContent = "모든 단계 완료!";
-    stageDescription.textContent = "열네 단계를 모두 통과했어요!";
+    stageDescription.textContent = "열네 단계를 모두 통과했어!";
   } else if (state.stage === 2) {
     stageTitle.textContent = "대나무 열 성형";
     stageDescription.textContent = bendingInstruction(bending ? bending.zone : 0);
   } else if (state.stage === 3) {
     stageTitle.textContent = "물소뿔 다듬기";
-    stageDescription.textContent = "가이드 바깥을 넓게 잘라 양끝을 뾰족하게 다듬으세요!";
+    stageDescription.textContent = "점선을 따라 물소뿔 양끝을 드래그해 다듬어 봐.";
   } else if (state.stage === 4) {
     stageTitle.textContent = "상목과 대나무 결합";
-    stageDescription.textContent = `${ASSEMBLY_SECONDS}초 안에 화면을 ${ASSEMBLY_TARGET}번 이상 터치해서 두 부품을 단단히 끼워 맞추세요!`;
+    stageDescription.textContent = `${ASSEMBLY_SECONDS}초 안에 화면을 ${ASSEMBLY_TARGET}번 이상 터치해서 두 부품을 단단히 끼워 맞춰!`;
   } else if (state.stage === 5) {
     stageTitle.textContent = "사포질과 천연 풀칠";
     stageDescription.textContent = !glue || glue.state === "untying"
-      ? "묶인 끈을 풀고 있어요."
-      : glue.state === "sanding" ? "사포로 뿔·목재 부품을 매끄럽게 다듬고 있어요."
+      ? "묶인 끈을 풀고 있어."
+      : glue.state === "sanding" ? "사포로 뿔·목재 부품을 매끄럽게 다듬고 있어."
         : glue.state === "choosing" || glue.state === "failed"
-          ? "세 가지 접착제 중 각궁 제작에 알맞은 것을 골라 보세요."
-          : glue.state === "done" ? "풀칠을 마쳤어요. 완료를 눌러 다음 단계로 이동하세요."
-            : glue.state === "finishing" ? "풀칠한 부품에 광택을 더하고 있어요."
-              : "정답! 튼튼한 황토색 부레풀을 골랐어요! 붓을 드래그해 두 부품에 풀을 칠하세요.";
+          ? glueSelectionError ? "그 풀은 아니야. 다른 풀을 골라 봐." : "세 가지 접착제 중 각궁에 맞는 풀을 골라 봐."
+          : glue.state === "done" ? "풀칠을 마쳤어. 완료를 눌러 다음 단계로 가자."
+            : glue.state === "finishing" ? "풀칠한 부품에 광택을 더하고 있어."
+              : "정답! 튼튼한 황토색 부레풀을 골랐어! 붓을 드래그해 두 부품에 풀을 칠해 봐.";
   } else if (state.stage === 6) {
     stageTitle.textContent = "적층 결합 · 밧줄 감기";
-    stageDescription.textContent = "가이드 원이나 빈 작업 화면에서 빙글빙글 원을 그려 대나무와 뿔을 촘촘하게 감아주세요!";
+    stageDescription.textContent = "가이드 원이나 빈 작업 화면에서 빙글빙글 원을 그려 대나무와 뿔을 촘촘하게 감아 줘!";
   } else {
     stageTitle.textContent = "대나무 자르기 · 다듬기";
-    stageDescription.textContent = "대나무 양쪽 가이드선을 따라 끝까지 드래그해 외곽선을 따세요.";
+    stageDescription.textContent = "대나무 양쪽 가이드선을 따라 끝까지 드래그해 외곽선을 따 봐.";
   }
   document.getElementById("early-dialogue-text").textContent = stageDescription.textContent;
 }
@@ -173,6 +159,24 @@ function updateStageProgress(state, currentProgress = 0, currentComplete = false
     Math.min(currentComplete ? 100 : 99, currentProgress));
 }
 
+function updateEarlyCraftProgress(state, progress) {
+  const meter = document.getElementById("early-craft-progress");
+  const visible = state.phase === "stage" && state.stage >= 1 && state.stage <= 6 && state.stage !== 2;
+  meter.hidden = !visible;
+  if (!visible) {
+    earlyProgressStage = 0;
+    return;
+  }
+  if (state.stage !== earlyProgressStage) {
+    earlyProgressStage = state.stage;
+    progress = 0;
+  }
+  if (progress === undefined) return;
+  const percent = Math.max(0, Math.min(100, Math.round(progress)));
+  document.getElementById("early-craft-value").textContent = `${percent}%`;
+  document.getElementById("early-craft-meter").value = percent;
+}
+
 function formatHeatSeconds(seconds) {
   const tenths = seconds > HEAT_MAX_SUCCESS_SECONDS ? Math.ceil(seconds * 10) : Math.floor(seconds * 10);
   return (tenths / 10).toFixed(1);
@@ -184,7 +188,11 @@ function updateBendingStatus(state) {
     tutorialDismissed = true;
     tutorialDismissedAt = performance.now();
   }
-  const instruction = bendingInstruction(state.zone);
+  const inSuccessWindow = state.heat >= HEAT_MIN_SECONDS && state.heat <= HEAT_MAX_SUCCESS_SECONDS;
+  const instruction = inSuccessWindow && state.state === "ready"
+    ? "적정 시간이야! 불에서 빼기 버튼을 눌러."
+    : state.state === "animating" ? "불에서 뺀 대나무를 말고 있어."
+      : bendingInstruction(state.zone);
   for (const id of ["stage-description", "early-dialogue-text", "heat-floating"]) {
     const element = document.getElementById(id);
     if (element.textContent !== instruction) element.textContent = instruction;
@@ -203,18 +211,19 @@ function updateBendingStatus(state) {
   const completed = state.state === "done" && completedZones === 2;
   updateStageProgress(game.snapshot(), (completedZones + currentZone) * 50, completed);
   const status = state.heat < HEAT_MIN_SECONDS ? "가열 진행" : state.heat <= HEAT_MAX_SUCCESS_SECONDS ? "적정 가열" : "과열";
-  const message = state.state === "waiting" ? "작업대를 준비하고 있어요."
-    : state.state === "animating" ? "결과를 확인하고 있어요."
-      : state.state === "cooling" ? "대나무를 식히고 있어요."
-        : state.state === "done" ? completed ? "열 성형 완료 · 완료를 눌러 다음 단계로 이동하세요." : "다시하기를 눌러 재도전하세요."
-          : `${status} · ${state.heating ? "🔥 가열 중!" : state.dragging && state.inHeat ? "좌우로 움직여 가열" : "누적 시간 유지 · 불 위로 이동"}`;
+  const message = state.state === "waiting" ? "작업대를 준비하고 있어."
+    : state.state === "animating" ? "불에서 뺀 대나무를 말고 있어."
+      : state.state === "cooling" ? "대나무를 식히고 있어."
+        : state.state === "done" ? completed ? "열 성형 완료 · 완료를 눌러 다음 단계로 가자." : "다시하기를 눌러 재도전해."
+          : inSuccessWindow ? "적정 시간이야! 불에서 빼기 버튼을 눌러."
+            : `${status} · ${state.heating ? "🔥 가열 중!" : state.dragging && state.inHeat ? "좌우로 움직여 가열" : "누적 시간 유지 · 불 위로 이동"}`;
   document.getElementById("heat-status").textContent = message;
   const labels = { success: "적정", under: "미달", over: "과열" };
   document.getElementById("heat-results").textContent = state.results.map((result, index) =>
     `${index === 0 ? "상단" : "하단"}: ${result ? labels[result.kind] : "대기"}`).join(" · ");
   heatFinish.disabled = state.state !== "ready";
-  bendingFinish.disabled = !completed;
   bendingRetry.disabled = state.state === "waiting";
+  bendingActions.hidden = state.state === "animating" || state.state === "cooling" || completed;
 }
 
 function startBending() {
@@ -238,14 +247,16 @@ function focusBending() {
 function finishBending(result) {
   const passed = result.results.every((item) => item && item.kind === "success");
   if (passed) {
-    stageUI.showPraise(100);
-    updateBendingStatus(result);
+    celebrateStage(() => {
+      game.finishStage(true);
+      startWoodwork();
+    });
     return;
   }
   const labels = { success: "적정", under: "가열 미달", over: "과열" };
   const details = result.results.map((item, index) => `${index === 0 ? "상단" : "하단"} ${item ? `${labels[item.kind]} (${formatHeatSeconds(item.seconds)}초)` : "대기"}`).join(", ");
   document.getElementById("result-title").textContent = "열 성형 실패";
-  document.getElementById("result-message").textContent = `${details}. 양쪽 모두 적정 가열이 필요해요. 2단계부터 다시 도전해 주세요.`;
+  document.getElementById("result-message").textContent = `${details}. 양쪽 모두 적정 시간만큼 가열해야 해. 2단계부터 다시 도전해 봐.`;
   pendingBendingRetry = true;
   resultButton.textContent = "2단계 다시하기";
   showResult();
@@ -255,8 +266,6 @@ function startWoodwork() {
   showEarlyIntro(3, () => {
     bending.fire.visible = false;
     bending.wood.visible = false;
-    rotationSlider.value = "0";
-    rotationValue.textContent = "0°";
     woodwork = new WoodworkGame(workshop, bending, updateWoodStatus);
     workshop.woodwork = woodwork;
     updateStatus(game.snapshot());
@@ -271,27 +280,29 @@ function startWoodwork() {
 function updateWoodStatus(result) {
   const state = game.snapshot();
   if (state.phase !== "stage" || state.stage !== 3) return;
+  updateEarlyCraftProgress(state, result.progress);
   updateStageProgress(state, result.progress, result.passed);
-  document.getElementById("trim-progress").textContent = `바깥 재단 ${Math.floor(result.coverage * 100)}% · 목표 ${WOOD_CUT_TARGET * 100}%`;
-  woodFinish.disabled = !result.passed || !woodwork || !woodwork.active;
+  if (result.passed && woodwork && woodwork.active) finishWoodwork();
 }
 
 function finishWoodwork() {
   if (!woodwork || !woodwork.active || !woodwork.result().passed) return;
-  stageUI.showPraise(woodwork.result().coverage * 100);
   woodwork.stop();
   updateStatus(game.snapshot());
   woodActions.hidden = true;
   workshop.moveCameraTo(new THREE.Vector3(1.45, 3.8, 2.5), new THREE.Vector3(1.45, 1.15, -0.3), () => {
     woodwork.unfold(() => {
-      game.finishStage(true);
-      startAssembly();
+      celebrateStage(() => {
+        game.finishStage(true);
+        startAssembly();
+      });
     });
   });
 }
 
 function updateAssemblyStatus(state) {
   if (game.snapshot().phase !== "stage" || game.snapshot().stage !== 4) return;
+  updateEarlyCraftProgress(game.snapshot(), state.count / ASSEMBLY_TARGET * 100);
   updateStageProgress(game.snapshot(), state.count / ASSEMBLY_TARGET * 100, state.count >= ASSEMBLY_TARGET);
   const remaining = Math.ceil(state.remaining * 10) / 10;
   const timeText = state.state === "sanding" ? "준비 중" : `${remaining.toFixed(1)}초`;
@@ -305,7 +316,6 @@ function updateAssemblyStatus(state) {
   if (progress.value !== state.count) progress.value = state.count;
   const waiting = state.state === "waiting";
   const animating = state.state === "sanding" || state.state === "tying" || state.state === "failing";
-  if (assemblyStart.disabled === waiting) assemblyStart.disabled = !waiting;
   if (assemblyRetry.disabled !== animating) assemblyRetry.disabled = animating;
   if (state.count > lastAssemblyCount && !reducedMotion.matches) {
     if (rapidHitAnimation) rapidHitAnimation.cancel();
@@ -328,30 +338,33 @@ function startAssembly() {
 
 function finishAssembly(passed) {
   if (passed) {
-    stageUI.showPraise(100);
-    pendingAssemblySuccess = true;
-    document.getElementById("result-title").textContent = "부품 결합 완료!";
-    document.getElementById("result-message").textContent = "두 부품을 끈으로 단단히 묶었어요. 이제 사포질과 풀칠을 시작해요.";
-    resultButton.textContent = "다음 단계로";
+    assemblyActions.hidden = true;
+    celebrateStage(() => {
+      game.finishStage(true);
+      startGlue();
+    });
+    return;
   } else {
     game.finishStage(false);
     document.getElementById("result-title").textContent = "게임 오버";
-    document.getElementById("result-message").textContent = "목표 횟수를 채우지 못했어요. 처음부터 다시 도전해 주세요.";
-    resultButton.textContent = "다시 시작";
+    document.getElementById("result-message").textContent = "목표 횟수를 채우지 못했어. 4단계부터 다시 도전해 봐.";
+    resultButton.textContent = "4단계 다시하기";
+    pendingStageRetry = retryAssemblyStage;
   }
   showResult();
 }
 
 function updateGlueStatus(state) {
   if (game.snapshot().phase !== "stage" || game.snapshot().stage !== 5) return;
-  document.getElementById("glue-progress-label").textContent = `뿔/목재 ${state.progress[0]}% · 조립품 ${state.progress[1]}%`;
-  document.getElementById("glue-progress").value = (state.progress[0] + state.progress[1]) / 2;
+  const progress = (state.progress[0] + state.progress[1]) / 2;
+  updateEarlyCraftProgress(game.snapshot(), progress);
   updateStatus(game.snapshot());
-  updateStageProgress(game.snapshot(), (state.progress[0] + state.progress[1]) / 2, state.state === "done");
+  updateStageProgress(game.snapshot(), progress, state.state === "done");
 }
 
 function startGlue() {
   showEarlyIntro(5, () => {
+    glueSelectionError = false;
     game.resetAttempt();
     glue = new GlueGame(workshop, assembly, woodwork, updateGlueStatus, wrongGlue, finishGlue);
     workshop.glue = glue;
@@ -364,20 +377,21 @@ function startGlue() {
 }
 
 function wrongGlue() {
-  game.finishStage(false);
-  document.getElementById("result-title").textContent = "게임 오버";
-  document.getElementById("result-message").textContent = "이 풀은 잘 붙지 않아요. 처음부터 다시 도전해 주세요.";
-  resultButton.textContent = "다시 시작";
-  showResult();
+  glueSelectionError = true;
+  glue.retrySelection();
 }
 
 function finishGlue() {
-  stageUI.showPraise(100);
   updateGlueStatus(glue.snapshot());
+  celebrateStage(() => {
+    game.finishStage(true);
+    startWinding();
+  });
 }
 
 function updateWindingStatus(state) {
   if (game.snapshot().phase !== "stage" || game.snapshot().stage !== 6) return;
+  updateEarlyCraftProgress(game.snapshot(), state.progress * 100);
   updateStageProgress(game.snapshot(), state.progress * 100, state.state === "done");
   const percent = Math.floor(state.progress * 100);
   const time = `${(Math.ceil(state.remaining * 10) / 10).toFixed(1)}초`;
@@ -387,13 +401,13 @@ function updateWindingStatus(state) {
   if (timeElement.textContent !== time) timeElement.textContent = time;
   document.getElementById("winding-progress").value = state.progress * 100;
   document.getElementById("winding-status").textContent = state.message || (
-    state.state === "stacking" ? "부품을 겹쳐 붙이고 있어요."
-      : state.state === "tying" ? "마지막 매듭을 조이고 있어요."
-        : state.state === "failed" ? "다시하기를 눌러 재도전하세요."
+    state.state === "stacking" ? "부품을 겹쳐 붙이고 있어."
+      : state.state === "tying" ? "마지막 매듭을 조이고 있어."
+        : state.state === "failed" ? "다시하기를 눌러 재도전해."
           : `한 방향으로 약 ${WIND_INPUT_TURNS}바퀴 · 첫 드래그부터 ${WIND_SECONDS}초`);
   windingPad.hidden = !["ready", "running"].includes(state.state);
   windingRetry.disabled = !["ready", "running", "failed"].includes(state.state);
-  windingFinish.disabled = !["ready", "running"].includes(state.state);
+  windingActions.hidden = ["stacking", "tying", "done"].includes(state.state);
 }
 
 function startWinding() {
@@ -411,40 +425,62 @@ function startWinding() {
 
 function finishWinding(passed, reason) {
   if (passed) {
-    stageUI.showPraise(winding.snapshot().progress * 100);
-    pendingWindingSuccess = true;
-    document.getElementById("result-title").textContent = "밧줄 감기 완료!";
-    document.getElementById("result-message").textContent = "대나무와 뿔을 끝까지 감고 매듭을 단단히 묶었어요.";
-    resultButton.textContent = "다음 단계로";
+    celebrateStage(() => {
+      game.finishStage(true);
+      stagePanel.hidden = true;
+      workshop.continuation.start();
+    });
+    return;
   } else {
     game.finishStage(false);
     document.getElementById("result-title").textContent = "게임 오버";
-    const cause = reason === "time" ? "제한 시간 안에 끝까지 감지 못했어요." : "밧줄을 충분히 감지 못했어요.";
-    document.getElementById("result-message").textContent = `${cause} 처음부터 다시 도전해 주세요.`;
-    resultButton.textContent = "다시 시작";
+    const cause = reason === "time" ? "제한 시간 안에 끝까지 감지 못했어." : "밧줄을 충분히 감지 못했어.";
+    document.getElementById("result-message").textContent = `${cause} 6단계부터 다시 도전해 봐.`;
+    resultButton.textContent = "6단계 다시하기";
+    pendingStageRetry = retryWindingStage;
   }
   showResult();
+}
+
+function celebrateStage(onComplete) {
+  stageUI.showPraise(100);
+  workshop.floatTableObjects(onComplete);
 }
 
 function showResult() {
   setHelpOpen(false);
   workshop.earlyGuide.group.visible = false;
   workshop.character.visible = true;
+  pendingFailureView = {
+    position: workshop.camera.position.clone(),
+    target: workshop.cameraTarget.clone(),
+    fov: workshop.camera.fov
+  };
   workshop.moveCamera(false);
   resultDialog.showModal();
+}
+
+function restoreFailureView() {
+  if (!pendingFailureView) return;
+  workshop.transition = null;
+  workshop.camera.position.copy(pendingFailureView.position);
+  workshop.cameraTarget.copy(pendingFailureView.target);
+  workshop.camera.fov = pendingFailureView.fov;
+  workshop.camera.lookAt(workshop.cameraTarget);
+  workshop.camera.updateProjectionMatrix();
+  workshop.camera.updateMatrixWorld(true);
+  pendingFailureView = null;
 }
 
 function updateCarvingStatus() {
   if (!workshop || game.snapshot().phase !== "stage" || game.snapshot().stage !== 1) return;
   const result = workshop.carvingResult();
+  updateEarlyCraftProgress(game.snapshot(), result.progress);
   updateStageProgress(game.snapshot(), result.passed ? 100 : result.progress, result.passed);
-  finishButton.disabled = !workshop.carving || !result.passed;
-  document.getElementById("trim-progress").textContent = `외곽선 ${result.progress}% · 정확도 ${Math.floor(result.accuracy * 100)}%`;
+  if (result.passed && workshop.carving) finishCarving();
 }
 
 function resetCarving() {
-  rotationSlider.value = "0";
-  rotationValue.textContent = "0°";
   workshop.rotateBamboo(0, true);
   workshop.resetCarving();
   resetTutorial();
@@ -453,14 +489,17 @@ function resetCarving() {
 
 function setHelpOpen(open) {
   helpPanel.hidden = !open;
+  document.querySelector(".app").classList.toggle("help-open", open);
   helpButton.setAttribute("aria-expanded", String(open));
+  continuationHelpButton.setAttribute("aria-expanded", String(open));
 }
 
 helpButton.addEventListener("click", () => setHelpOpen(helpPanel.hidden));
+continuationHelpButton.addEventListener("click", () => setHelpOpen(helpPanel.hidden));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !helpPanel.hidden && !resultDialog.open) {
     setHelpOpen(false);
-    helpButton.focus();
+    (document.getElementById("continuation-panel").hidden ? helpButton : continuationHelpButton).focus();
   }
   if (event.code === "Space" && game.snapshot().stage === 4 &&
       !(event.target instanceof Element && event.target.closest("button, input, select, textarea, dialog"))) {
@@ -567,7 +606,6 @@ function updateTutorial(now) {
   let key = null;
   if (state.stage === 1 && workshop.carving) key = "carving";
   else if (state.stage === 2 && bending && bending.state === "ready") key = `bending-${bending.zone}`;
-  else if (state.stage === 3 && woodwork && woodwork.active) key = "woodwork";
   else if (state.stage === 4 && assembly && ["waiting", "running"].includes(assembly.state)) key = "assembly";
   else if (state.stage === 5 && glue && glue.state === "choosing") key = "glue-choosing";
   else if (state.stage === 5 && glue && glue.state === "painting") key = "glue-painting";
@@ -617,14 +655,12 @@ function updateTutorial(now) {
     x = rect.left + rect.width * (0.5 + 0.38 * Math.cos(angle));
     y = rect.top + rect.height * (0.5 + 0.38 * Math.sin(angle));
   } else {
-    if (key === "carving" || key === "woodwork") {
-      const object = key === "carving" ? workshop.strip : woodwork.board;
-      const gameObject = key === "carving" ? workshop : woodwork;
+    if (key === "carving") {
+      const object = workshop.strip;
+      const gameObject = workshop;
       const along = -gameObject.halfLength + gameObject.halfLength * 2 * cycle;
       const side = Math.floor(elapsed / cycleDuration) % 2 ? -1 : 1;
-      const height = key === "carving" ? BAMBOO_THICKNESS : WOOD_THICKNESS;
-      const offset = key === "woodwork" ? SAW_RADIUS * 0.5 : 0;
-      point = object.localToWorld(new THREE.Vector3(along, height, side * (gameObject.guideWidth(along) + offset)));
+      point = object.localToWorld(new THREE.Vector3(along, BAMBOO_THICKNESS, side * gameObject.guideWidth(along)));
     } else if (key.startsWith("bending-")) {
       const start = bending.marker.getWorldPosition(new THREE.Vector3());
       const end = bending.fire.getWorldPosition(new THREE.Vector3());
@@ -697,50 +733,33 @@ retryButton.addEventListener("click", () => {
   resetCarving();
 });
 
-rotationSlider.addEventListener("input", () => {
-  const degrees = Number(rotationSlider.value);
-  rotationValue.textContent = `${degrees}°`;
-  if (game.snapshot().stage === 3 && woodwork && woodwork.active) woodwork.rotate(degrees);
-  else workshop.rotateBamboo(degrees);
-});
-
 function finishCarving() {
   if (!workshop.carving || game.snapshot().phase !== "stage" || game.snapshot().stage !== 1) return;
   const result = workshop.carvingResult();
   if (!result.passed) return;
-  stageUI.showPraise(result.accuracy * 100);
+  stageUI.showPraise(100);
   workshop.setCarving(false);
-  game.finishStage(true);
-  startBending();
+  workshop.completeCarving(() => {
+    game.finishStage(true);
+    startBending();
+  });
 }
-finishButton.addEventListener("click", finishCarving);
 
-resultButton.addEventListener("click", () => {
-  nextButtonPressed = pendingAssemblySuccess || pendingWindingSuccess;
-  resultDialog.close();
-});
+resultButton.addEventListener("click", () => resultDialog.close());
 resultDialog.addEventListener("cancel", (event) => {
-  if (game.snapshot().phase === "gameover" || pendingAssemblySuccess || pendingWindingSuccess) event.preventDefault();
+  if (game.snapshot().phase === "gameover") event.preventDefault();
 });
 resultDialog.addEventListener("close", () => {
   if (game.snapshot().phase === "gameover") {
-    resetToIntro();
-    startButton.click();
+    const retryStage = pendingStageRetry;
+    pendingStageRetry = null;
+    if (retryStage) retryStage();
   } else if (pendingBendingRetry) {
     pendingBendingRetry = false;
     resetBending();
-    focusBending();
-  } else if (pendingAssemblySuccess && nextButtonPressed) {
-    pendingAssemblySuccess = false;
-    game.finishStage(true);
-    startGlue();
-  } else if (pendingWindingSuccess && nextButtonPressed) {
-    pendingWindingSuccess = false;
-    game.finishStage(true);
-    stagePanel.hidden = true;
-    workshop.continuation.start();
+    bending.activate();
+    restoreFailureView();
   }
-  nextButtonPressed = false;
   resultButton.textContent = "확인";
 });
 
@@ -756,56 +775,50 @@ bendingRetry.addEventListener("click", () => {
 });
 
 heatFinish.addEventListener("click", () => bending.finishHeating());
-bendingFinish.addEventListener("click", () => {
-  if (game.snapshot().stage !== 2 || !bending || bending.state !== "done" || !bending.results.every((result) => result && result.kind === "success")) return;
-  game.finishStage(true);
-  startWoodwork();
-});
 
 woodRetry.addEventListener("click", () => {
   resetTutorial();
-  rotationSlider.value = "0";
-  rotationValue.textContent = "0°";
   woodwork.reset();
   game.resetAttempt();
   woodwork.activate();
   updateStatus(game.snapshot());
 });
 
-woodFinish.addEventListener("click", () => {
-  if (woodwork.result().passed) finishWoodwork();
-});
-
-glueFinish.addEventListener("click", () => {
-  if (game.snapshot().stage !== 5 || !glue || glue.state !== "done") return;
-  game.finishStage(true);
-  startWinding();
-});
-
-assemblyStart.addEventListener("click", () => {
-  dismissTutorial();
-  assembly.start();
-});
 windingRetry.addEventListener("click", () => {
   resetTutorial();
   winding.reset();
   game.resetAttempt();
   updateStatus(game.snapshot());
 });
-windingFinish.addEventListener("click", () => winding.finish());
 glueChoices.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-glue]");
   if (button && glue) {
     dismissTutorial();
+    glueSelectionError = false;
     glue.choose(Number(button.dataset.glue));
   }
 });
 assemblyRetry.addEventListener("click", () => {
+  retryAssemblyStage();
+});
+
+function retryAssemblyStage() {
   resetTutorial();
   assembly.reset();
   game.resetAttempt();
   updateStatus(game.snapshot());
-});
+  updateAssemblyStatus(assembly.snapshot());
+  restoreFailureView();
+}
+
+function retryWindingStage() {
+  resetTutorial();
+  winding.reset();
+  game.resetAttempt();
+  updateStatus(game.snapshot());
+  updateWindingStatus(winding.snapshot());
+  restoreFailureView();
+}
 
 function resetToIntro() {
   if (winding) {
@@ -834,16 +847,13 @@ function resetToIntro() {
     bending = null;
   }
   pendingBendingRetry = false;
-  pendingAssemblySuccess = false;
-  pendingWindingSuccess = false;
-  nextButtonPressed = false;
+  pendingStageRetry = null;
+  pendingFailureView = null;
   setHelpOpen(false);
   resetTutorial();
   document.getElementById("rapid-cue").hidden = true;
   game.reset();
   workshop.showIntro();
-  rotationSlider.value = "0";
-  rotationValue.textContent = "0°";
   stagePanel.hidden = true;
   introPanel.hidden = false;
   speech.hidden = false;

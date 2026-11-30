@@ -4,8 +4,6 @@ const TRACE_TOLERANCE = 0.035;
 const TRACE_SEGMENTS = 56;
 const CARVING_ROWS = 6;
 const CARVING_INNER_ROWS = 4;
-const MIN_TRACE_RATIO = 0.8;
-const MIN_TRACE_ACCURACY = 0.65;
 // 길이는 유지하고 대나무와 상목의 두 단면 축만 이전 크기의 절반으로 줄입니다.
 const BAMBOO_CROSS_SECTION_SCALE = 0.5;
 const WOOD_CROSS_SECTION_SCALE = 0.5;
@@ -42,6 +40,7 @@ class WorkshopScene {
     this.camera.position.copy(this.introPosition);
     this.camera.lookAt(this.cameraTarget);
     this.transition = null;
+    this.floatAnimation = null;
     this.clock = new THREE.Clock();
     this.bamboo = [];
     this.makeWorld();
@@ -507,8 +506,9 @@ class WorkshopScene {
     this.surface.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.strip.add(this.surface);
     this.chipMatrix = new THREE.Matrix4();
-    this.fallingChips = [];
     const lineMaterial = new THREE.LineDashedMaterial({ color: 0x254d38, dashSize: 0.035, gapSize: 0.018, depthTest: false });
+    this.guides = new THREE.Group();
+    this.strip.add(this.guides);
     for (const side of [-1, 1]) {
       const points = [];
       for (let i = 0; i <= 80; i++) {
@@ -518,7 +518,7 @@ class WorkshopScene {
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), lineMaterial);
       line.computeLineDistances();
       line.renderOrder = 2;
-      this.strip.add(line);
+      this.guides.add(line);
     }
     this.traceLine = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.006, 0.006, 1, 8),
@@ -596,15 +596,12 @@ class WorkshopScene {
     let changed = false;
     for (let i = 1; i <= steps; i++) {
       const point = start.clone().lerp(localHit, i / steps);
-      const stepLength = distance / steps;
       if (Math.abs(point.x) > this.halfLength + TRACE_TOLERANCE ||
           Math.abs(point.z) > this.halfWidth + TRACE_TOLERANCE) continue;
-      this.traceDistance += stepLength;
       const x = THREE.MathUtils.clamp(point.x, -this.halfLength, this.halfLength);
       const side = point.z < 0 ? 0 : 1;
       const guide = (side === 0 ? -1 : 1) * this.guideWidth(x);
       if (Math.abs(point.x - x) <= TRACE_TOLERANCE && Math.abs(point.z - guide) <= TRACE_TOLERANCE) {
-        this.traceValidDistance += stepLength;
         const segment = Math.min(TRACE_SEGMENTS - 1, Math.floor((x + this.halfLength) / (this.halfLength * 2) * TRACE_SEGMENTS));
         if (!this.traceCovered[side][segment]) {
           this.traceCovered[side][segment] = true;
@@ -639,30 +636,17 @@ class WorkshopScene {
     chip.removed = true;
     this.chipMatrix.makeScale(0, 0, 0);
     this.surface.setMatrixAt(index, this.chipMatrix);
-    if (this.reducedMotion.matches || this.fallingChips.length >= 80) return;
-    const falling = new THREE.Mesh(this.chipGeometry, this.chipMaterial);
-    falling.position.set(chip.x, BAMBOO_THICKNESS / 2, chip.z);
-    falling.scale.set(chip.length, BAMBOO_THICKNESS, chip.width);
-    falling.castShadow = true;
-    this.strip.add(falling);
-    const tablePosition = new THREE.Vector3(chip.x, 0, chip.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.strip.rotation.y);
-    const distanceX = 1.175 - Math.abs(tablePosition.x);
-    const distanceZ = 0.95 - Math.abs(tablePosition.z);
-    const direction = distanceX < distanceZ
-      ? new THREE.Vector3(Math.sign(tablePosition.x) || 1, 0, 0)
-      : new THREE.Vector3(0, 0, Math.sign(tablePosition.z) || 1);
-    direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.strip.rotation.y);
-    this.fallingChips.push({ mesh: falling, chip, direction, slideDistance: Math.min(distanceX, distanceZ) + 0.12, start: performance.now() });
   }
 
   resetCarving() {
     this.stopCutting();
     this.tool.visible = false;
-    for (const falling of this.fallingChips) this.strip.remove(falling.mesh);
-    this.fallingChips.length = 0;
+    this.floatAnimation = null;
+    this.strip.position.y = WORKPIECE_BASE_Y;
+    this.strip.rotation.set(0, 0, 0);
+    this.guides.visible = true;
+    this.traceLine.visible = true;
     this.traceCovered = [Array(TRACE_SEGMENTS).fill(false), Array(TRACE_SEGMENTS).fill(false)];
-    this.traceDistance = 0;
-    this.traceValidDistance = 0;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < TRACE_SEGMENTS * 2; i++) this.traceLine.setMatrixAt(i, hidden);
     this.traceLine.instanceMatrix.needsUpdate = true;
@@ -708,10 +692,30 @@ class WorkshopScene {
 
   carvingResult() {
     const sides = this.traceCovered.map((segments) => segments.filter(Boolean).length / TRACE_SEGMENTS);
-    const coverage = (sides[0] + sides[1]) / 2;
-    const accuracy = this.traceDistance > 0 ? this.traceValidDistance / this.traceDistance : 0;
-    const passed = sides.every((ratio) => ratio >= MIN_TRACE_RATIO) && accuracy >= MIN_TRACE_ACCURACY;
-    return { progress: Math.floor(coverage * 100), sides, accuracy, passed };
+    const accuracy = (sides[0] + sides[1]) / 2;
+    return { progress: Math.floor(accuracy * 100), accuracy, sides, passed: accuracy === 1 };
+  }
+
+  completeCarving(onComplete) {
+    this.stopCutting();
+    this.tool.visible = false;
+    this.guides.visible = false;
+    this.traceLine.visible = false;
+    this.floatTableObjects(onComplete);
+  }
+
+  floatTableObjects(onComplete = () => {}) {
+    const objects = this.table.children.filter((object) => object.visible);
+    this.floatObjects(objects, onComplete);
+  }
+
+  floatObjects(objects, onComplete = () => {}) {
+    this.floatAnimation = {
+      objects: objects.map((object) => ({ object, baseY: object.position.y })),
+      start: performance.now(),
+      duration: this.reducedMotion.matches ? 1 : 1000,
+      onComplete
+    };
   }
 
   splitBamboo(onComplete) {
@@ -797,6 +801,20 @@ class WorkshopScene {
     if (this.assembly) this.assembly.update(now);
     if (this.glue) this.glue.update(now);
     if (this.winding) this.winding.update(now);
+    if (this.floatAnimation) {
+      const animation = this.floatAnimation;
+      const progress = Math.min((now - animation.start) / animation.duration, 1);
+      const rise = THREE.MathUtils.clamp(progress / 0.2, 0, 1);
+      const settle = THREE.MathUtils.clamp((progress - 0.8) / 0.2, 0, 1);
+      const lift = rise < 1 ? rise * rise * (3 - 2 * rise) * 0.32
+        : 0.32 * (1 - settle * settle * (3 - 2 * settle));
+      animation.objects.forEach(({ object, baseY }) => { object.position.y = baseY + lift; });
+      if (progress === 1) {
+        animation.objects.forEach(({ object, baseY }) => { object.position.y = baseY; });
+        this.floatAnimation = null;
+        animation.onComplete();
+      }
+    }
     if (this.splitAnimation) {
       const animation = this.splitAnimation;
       const progress = Math.min((now - animation.start) / animation.duration, 1);
@@ -823,20 +841,6 @@ class WorkshopScene {
         this.strip.visible = true;
         this.splitAnimation = null;
         animation.onComplete();
-      }
-    }
-    for (let i = this.fallingChips.length - 1; i >= 0; i--) {
-      const falling = this.fallingChips[i];
-      const elapsed = this.reducedMotion.matches ? 1 : (now - falling.start) / 650;
-      const fall = Math.max(0, (elapsed - 0.5) / 0.5);
-      const slide = Math.min(1, elapsed / 0.5) * falling.slideDistance;
-      falling.mesh.position.y = BAMBOO_THICKNESS / 2 - Math.min(elapsed * 0.04, 0.02) - fall * fall * 1.5;
-      falling.mesh.position.x = falling.chip.x + falling.direction.x * slide;
-      falling.mesh.position.z = falling.chip.z + falling.direction.z * slide;
-      falling.mesh.rotation.x = elapsed * 1.5;
-      if (elapsed >= 1) {
-        this.strip.remove(falling.mesh);
-        this.fallingChips.splice(i, 1);
       }
     }
     this.hwarang.update(this.reducedMotion.matches ? 0 : time);

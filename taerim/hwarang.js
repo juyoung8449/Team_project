@@ -1,7 +1,3 @@
-import * as THREE from 'three';
-
-export class Hwarang {
-
 class Hwarang {
   constructor() {
     this.group=new THREE.Group(); this.group.name='화랑'; this.group.position.set(1.05,0,-1.35);
@@ -67,3 +63,4 @@ class Hwarang {
   setExpression(type) { const selected=this.faces[type]?type:'default'; for(const [name,face] of Object.entries(this.faces)) face.visible=name===selected; }
   update(time) { this.head.rotation.z=Math.sin(time*1.6)*.035; this.head.rotation.x=Math.sin(time*2.1)*.06; this.rightArm.rotation.z=1.65+Math.sin(time*2.5)*.18; this.body.position.y=.8+Math.sin(time*1.8)*.018; }
 }
+window.Hwarang = Hwarang;

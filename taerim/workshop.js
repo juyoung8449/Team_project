@@ -1,7 +1,3 @@
-import * as THREE from 'three';
-
-export function createWorkshop(scene) {
-
 function createWorkshop(scene) {
   const workshop = new THREE.Group(); workshop.name = '전통 각궁 공방'; scene.add(workshop);
   const wood = new THREE.MeshStandardMaterial({ color:'#a66c42', roughness:.8 });
@@ -39,3 +35,4 @@ function createWorkshop(scene) {
   const spool=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.27,16),new THREE.MeshStandardMaterial({color:'#e5cfa5'})); spool.position.set(2.5,1.5,2.55); spool.castShadow=true; workshop.add(spool);
   return workshop;
 }
+window.createWorkshop = createWorkshop;

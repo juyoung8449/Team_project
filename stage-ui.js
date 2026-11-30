@@ -45,13 +45,18 @@ class StageUI {
       root.setProperty("--controls-gap", `${trackHeight + 16}px`);
       root.setProperty("--guide-top", `${trackTop + trackHeight + 8}px`);
       root.setProperty("--winding-info-height", `${document.getElementById("winding-info").getBoundingClientRect().height}px`);
-      const bottom = document.querySelector(early ? ".hud-bottom" : "#continuation-progress").getBoundingClientRect().top;
-      root.setProperty("--guide-max-height", `${Math.max(44, bottom - trackTop - trackHeight - 16)}px`);
+      const guideTop = trackTop + trackHeight + 8;
+      root.setProperty("--guide-max-height", `${Math.max(80, Math.min(innerHeight * 0.42, innerHeight - guideTop - 32))}px`);
     });
   }
 
   showIntro(number, title, description, rule, target, onConfirm) {
     if (this.dialog.open) throw new Error("이전 단계 안내가 아직 열려 있습니다.");
+    clearTimeout(this.praiseTimer);
+    document.querySelectorAll(".praise-sticker").forEach(sticker => {
+      sticker.classList.remove("show", "perfect");
+      sticker.textContent = "";
+    });
     document.getElementById("stage-intro-step").textContent = `STEP ${String(number).padStart(2, "0")} / 14`;
     document.getElementById("stage-intro-title").textContent = title;
     document.getElementById("stage-intro-description").textContent = description;

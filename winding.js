@@ -4,7 +4,7 @@
 // 휘어진 고리의 안쪽과 바깥쪽 간격이 다르므로 코일의 접선 방향 폭은 자동 보정합니다.
 const WIND_TURNS = 48;
 const WIND_INPUT_TURNS = 4.5;
-const WIND_SECONDS = 60;
+const WIND_SECONDS = 10;
 // 80% 미만에서 완료를 누르면 실패합니다. 80~99%는 계속 감도록 안내합니다.
 const WIND_MIN_FINISH = 0.8;
 const WIND_ROPE_RADIUS = 0.009;
@@ -398,7 +398,7 @@ class WindingGame {
     if (this.state === "running" && performance.now() >= this.deadline) { this.fail("time"); return; }
     if (this.progressAngle / (WIND_TURNS * Math.PI * 2) < WIND_MIN_FINISH) this.fail("short");
     else {
-      this.message = "아직 끝까지 감지 않았어요. 100%까지 계속 감아 주세요!";
+      this.message = "아직 끝까지 감지 않았어. 100%까지 계속 감아 줘!";
       this.emit();
     }
   }

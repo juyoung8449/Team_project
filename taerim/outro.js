@@ -1,9 +1,6 @@
-import * as THREE from 'three';
-
 const targetCenter = new THREE.Vector3(0, 2.45, -14);
 const targetRadius = .55;
 
-export class Outro {
 class Outro {
   constructor({ scene, camera, canvas, hwarang, bow, workshop, guide, ui }) {
     Object.assign(this, { scene, camera, canvas, hwarang, bow, workshop, guide, ui });
@@ -47,7 +44,31 @@ class Outro {
   }
   buildEquipment() {
     this.equipment = new THREE.Group(); this.cameraRig.add(this.equipment); this.equipment.position.set(.56, -.5, -1.7); this.equipment.scale.setScalar(.27);
-    this.playerBow = this.bow.bowGroup.clone(true); this.playerBow.position.set(0, 0, 0); this.playerBow.rotation.set(Math.PI / 2, 0, Math.PI / 2); this.equipment.add(this.playerBow);
+    this.playerBow = this.bow.bowGroup.clone(true);
+    this.playerBow.position.set(0, 0, 0);
+    this.playerBow.rotation.set(Math.PI, 0, -Math.PI / 2);
+    this.playerBow.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
+    this.playerBow.traverse(object => {
+      if (['끈 감기 터치 영역', '시위 홈 절단 점선'].includes(object.name)) {
+        object.visible = false;
+        return;
+      }
+      if (!object.isMesh) return;
+      if (object.name === '시위 당김 유지 원') {
+        object.visible = false;
+        return;
+      }
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      const recolored = materials.map(material => {
+        const clone = material.clone();
+        if (clone.color && ['91b477', '85a986', 'eee8d7', 'f1d7a5'].includes(clone.color.getHexString())) {
+          clone.color.set(object.name === '거친 활 몸체' ? '#97613c' : '#75492f');
+        }
+        return clone;
+      });
+      object.material = Array.isArray(object.material) ? recolored : recolored[0];
+    });
+    this.equipment.add(this.playerBow);
     this.playerString = this.playerBow.children[2]; this.playerString.geometry = this.playerString.geometry.clone();
     this.loadedArrow = this.createArrow(); this.loadedArrow.scale.setScalar(.9); this.loadedArrow.position.set(-.3, .15, -.4); this.loadedArrow.rotation.x = .16; this.equipment.add(this.loadedArrow);
     const crossMaterial = new THREE.MeshBasicMaterial({ color: '#fff9e8', depthTest: false });
@@ -195,7 +216,8 @@ class Outro {
   showResult() {
     this.phase = 'result'; this.equipment.visible = false; this.reticle.visible = false;
     this.hwarang.group.visible = true; this.hwarang.leftArm.rotation.z = 0; this.hwarang.group.position.set(0, 0, -7); this.hwarang.group.rotation.set(0, 0, 0);
-    this.camera.position.set(0, 2.7, -1.2); this.camera.lookAt(0, 2.5, -7); this.camera.updateMatrixWorld();
+    this.camera.fov = Math.max(this.baseFov, 42);
+    this.camera.position.set(0, 3.5, 1.8); this.camera.lookAt(0, 1.8, -7); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
     const results = [
       ['sad', '다시 한번 더?'],
       ['default', '80점! 조금만 더 연습하면 명궁이 되겠어!'],
@@ -206,6 +228,8 @@ class Outro {
   }
   startCeremony() {
     this.phase = 'ceremony'; this.ceremonyTime = 0; this.hwarang.setExpression('happy');
+    this.camera.fov = Math.max(this.baseFov, 42);
+    this.camera.position.set(0, 3.5, 1.8); this.camera.lookAt(0, 1.8, -7); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
     this.ceremonyFinished = false;
     this.medalSoundPlayed = [false, false];
     try { const AudioContext = window.AudioContext || window.webkitAudioContext; if (AudioContext) { this.audioContext = this.audioContext || new AudioContext(); this.audioContext.resume().catch(() => {}); } } catch { this.audioContext = null; }
@@ -297,5 +321,7 @@ class Outro {
   }
 }
 
-export function startOutro(outro) { outro.start(); }
-}
+function startOutro(outro) { outro.start(); }
+
+window.Outro = Outro;
+window.startOutro = startOutro;

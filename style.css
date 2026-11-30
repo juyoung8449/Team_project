@@ -7,6 +7,14 @@ button, input { font: inherit; }
 button:focus-visible, input:focus-visible { outline: 3px solid #244e40; outline-offset: 3px; }
 .app, .world { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; }
 .world { overflow: hidden; background: #dcebdc; }
+.orientation-prompt { display: none; }
+.orientation-phone { display: grid; place-items: center; width: 64px; height: 92px; border: 5px solid var(--green); border-radius: 12px; color: var(--orange); font-size: 58px; line-height: 1; transform: rotate(90deg); }
+.orientation-prompt strong { color: var(--green); font-size: 23px; text-align: center; }
+.orientation-prompt > span:last-child { color: #62685a; font-size: 16px; text-align: center; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .app { display: none; }
+  .orientation-prompt { position: fixed; z-index: 1000; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px; background: #dcebdc; }
+}
 .scene-container, .scene-container canvas { display: block; width: 100%; height: 100%; }
 .scene-container canvas { touch-action: none; }
 .scene-container.playing canvas { cursor: crosshair; }
@@ -46,9 +54,10 @@ h1 > span:first-child { color: #687b65; font-size: .64em; }
 .hud-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hud-header-actions { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
 .help-button { width: 44px; height: 44px; border: 1px solid #cddbc9; border-radius: 50%; background: #fffdf6; color: var(--green); font-size: 24px; font-weight: 900; cursor: pointer; }
-.help-panel { position: absolute; z-index: 4; top: 58px; right: 0; width: min(390px, 90vw); max-height: min(65dvh, 360px); overflow: auto; padding: 14px 18px; border-radius: 16px; background: #fffdf6; box-shadow: 0 5px 22px rgba(49,69,49,.25); color: #526e58; font-size: 17px; font-weight: 700; line-height: 1.4; pointer-events: auto; }
+.help-panel { position: fixed; z-index: 8; top: max(110px, 14vh); right: max(20px, env(safe-area-inset-right)); width: min(390px, 90vw); max-height: min(65dvh, 360px); overflow: auto; padding: 14px 18px; border: 1px solid #ebddc2; border-radius: 16px; background: #fffdf6; box-shadow: 0 5px 22px rgba(49,69,49,.25); color: #526e58; font-size: 17px; font-weight: 700; line-height: 1.4; pointer-events: auto; }
 .help-panel p { margin: 0 0 8px; word-break: keep-all; }
 .help-panel p:last-child { margin-bottom: 0; }
+.help-panel > strong { display: block; margin-bottom: 8px; color: #a96345; }
 .stage-heading { padding: 8px 16px; border-radius: 16px; background: rgba(255,253,246,.92); }
 .stage-step { margin: 0; color: #b76647; font-size: 18px; font-weight: 900; letter-spacing: .1em; }
 .stage-panel h2 { margin: 2px 0 0; color: var(--green); font-size: clamp(26px, 2.5vw, 38px); line-height: 1.15; letter-spacing: -.04em; word-break: keep-all; }
@@ -57,11 +66,7 @@ h1 > span:first-child { color: #687b65; font-size: .64em; }
 .stage-progress { display: flex; gap: 4px; width: min(360px, 100%); margin-top: 6px; padding: 4px; border-radius: 12px; background: rgba(255,253,246,.92); }
 .stage-progress-item { --fill: 0%; display: grid; flex: 1; place-items: center; min-width: 0; height: 25px; border: 1px solid #aec5a9; border-radius: 7px; background: linear-gradient(to right, #78b779 var(--fill), #e5eee0 var(--fill)); color: #274c37; font-size: 15px; font-weight: 900; }
 .stage-progress-item[aria-current="step"] { outline: 2px solid #d66e49; outline-offset: -2px; }
-.stage-info, .heat-info { border: 1px solid rgba(255,255,255,.8); border-radius: 16px; background: rgba(255,253,246,.94); color: #547a64; box-shadow: 0 5px 22px rgba(49,69,49,.12); font-size: 20px; font-weight: 800; }
-.stage-info { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 12px 16px; }
-.rotation-control { display: flex; align-items: center; gap: 12px; }
-.rotation-control label { white-space: nowrap; }
-#rotation-slider { width: clamp(120px, 15vw, 240px); min-height: 44px; margin: 0; accent-color: var(--green); cursor: pointer; pointer-events: auto; }
+.heat-info { border: 1px solid rgba(255,255,255,.8); border-radius: 16px; background: rgba(255,253,246,.94); color: #547a64; box-shadow: 0 5px 22px rgba(49,69,49,.12); font-size: 20px; font-weight: 800; }
 .stage-actions { display: flex; flex-shrink: 0; gap: 12px; pointer-events: auto; }
 .stage-actions button { white-space: nowrap; }
 .stage-actions .secondary-button { min-width: 130px; }
@@ -110,10 +115,7 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
   .stage-panel h2 { font-size: 25px; }
   .stage-step { font-size: 16px; }
   .back-button { min-height: 48px; padding: 10px; font-size: 18px; }
-  .stage-info, .heat-info { font-size: 18px; }
-  .stage-info { width: 100%; padding: 8px 12px; gap: 4px 12px; }
-  .rotation-control { flex: 1; justify-content: space-between; }
-  #rotation-slider { width: clamp(90px, 25vw, 180px); }
+  .heat-info { font-size: 18px; }
   .stage-actions { width: 100%; }
   .glue-choices { gap: 6px; }
   .glue-choice { flex: 1; min-height: 60px; padding: 8px 4px; font-size: 16px; }
@@ -163,7 +165,6 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
   .winding-pad { width: 105px; height: 105px; bottom: 76px; right: 20px; }
   .winding-pad-label { font-size: 14px; }
   .winding-info { width: min(320px, 100%); padding: 5px 10px; font-size: 16px; }
-  .stage-info { padding: 6px 10px; font-size: 16px; }
   .primary-button, .secondary-button { min-height: 52px; padding: 8px 16px; font-size: 19px; }
 }
 @media (max-height: 550px) and (orientation: landscape) {
@@ -178,10 +179,6 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
   .hud-top, .hud-bottom { right: max(12px, env(safe-area-inset-right)); left: max(12px, env(safe-area-inset-left)); }
   .stage-step { font-size: 16px; }
   .stage-panel h2 { font-size: 23px; }
-  .stage-info { font-size: 18px; }
-  .stage-info { width: min(72%, calc(100% - 190px)); max-width: none; gap: 4px 10px; }
-  .rotation-control { gap: 6px; }
-  #rotation-slider { width: clamp(90px, 13vw, 150px); }
   .stage-actions { width: auto; gap: 8px; }
   .stage-actions .secondary-button, .stage-actions .primary-button { min-width: 0; }
   .primary-button, .secondary-button { min-height: 48px; padding: 8px 14px; font-size: 19px; }
@@ -219,9 +216,19 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
 .continuation-dialogue { top: max(110px, 14vh); right: max(20px, env(safe-area-inset-right)); width: min(280px, 36vw); }
 .continuation-dialogue strong { color: #a96345; }
 .continuation-dialogue p { margin: 8px 0 0; line-height: 1.4; word-break: keep-all; }
-.continuation-progress { bottom: max(24px, env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left)); width: min(280px, 45vw); }
+.continuation-progress:not(.archery-progress) { top: max(110px, 14vh); right: max(20px, env(safe-area-inset-right)); bottom: auto; left: auto; width: min(280px, 45vw); }
+.continuation-progress.archery-progress { top: max(126px, 16vh); right: max(20px, env(safe-area-inset-right)); bottom: auto; left: auto; width: min(280px, 45vw); }
+.stage-panel .early-craft-progress { top: max(110px, 14vh); right: max(20px, env(safe-area-inset-right)); bottom: auto; left: auto; }
+#early-dialogue { display: none; }
+.continuation-dialogue[hidden] { display: none; }
+.app.help-open #early-craft-progress, .app.help-open #continuation-progress { visibility: hidden; }
 .continuation-progress label { display: flex; justify-content: space-between; gap: 8px; }
+.continuation-meter-values { display: flex; align-items: baseline; gap: 8px; }
+.continuation-meter-values small { color: #a96345; font-size: .88em; }
+#continuation-time { color: #d83a31; font-size: 1.25em; font-weight: 900; }
+#continuation-count { color: #a96345; font-weight: 900; }
 .continuation-progress progress { display: block; width: 100%; height: 16px; margin-top: 8px; accent-color: var(--orange); }
+.continuation-retry { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); min-height: 48px; padding: 9px 16px; font-size: 17px; pointer-events: auto; }
 .archery-progress label { margin-top: 8px; }
 .archery-progress small { display: block; margin-top: 4px; }
 .continuation-actions { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
@@ -229,13 +236,13 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
 .continuation-dialogue { pointer-events: none; }
 .stage-panel h2 { font-size: clamp(22px, 2.5vw, 36px); }
 .stage-panel .stage-actions button, .stage-panel .back-button { min-width: 0; min-height: 48px; padding: 9px 16px; font-size: 17px; }
-.stage-panel .stage-info, .stage-panel .heat-info, .stage-panel .assembly-info,
+.stage-panel .heat-info, .stage-panel .assembly-info,
 .stage-panel .glue-info, .stage-panel .winding-info {
   border: 1px solid #ebddc2; background: rgba(255,253,246,.95);
   box-shadow: 0 5px 22px rgba(49,69,49,.16); color: #526e58; font-size: 16px;
 }
 .stage-panel .hud-bottom { justify-content: flex-end; }
-.stage-panel .stage-info { margin-right: auto; }
+.stage-panel.trimming .hud-bottom { justify-content: flex-start; }
 .winding-pad { background: transparent; }
 @media (max-width: 700px), (max-height: 550px) {
   .continuation-header { top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); left: max(10px, env(safe-area-inset-left)); }
@@ -244,13 +251,16 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
   .continuation-header button { flex-shrink: 0; min-height: 44px; padding: 6px 9px; font-size: 14px; }
   .continuation-dialogue { top: max(72px, 13vh); right: 10px; width: min(230px, 48vw); padding: 9px 12px; font-size: 13px; }
   .continuation-dialogue p { margin-top: 4px; }
-  .continuation-progress { bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; width: min(220px, 45vw); padding: 9px 12px; font-size: 13px; }
+  .continuation-progress:not(.archery-progress), .stage-panel .early-craft-progress { top: var(--guide-top, 225px); right: 10px; bottom: auto; left: auto; width: min(220px, 45vw); padding: 9px 12px; font-size: 13px; }
+  .continuation-progress.archery-progress { top: max(72px, 13vh); right: 10px; bottom: auto; left: auto; width: min(230px, calc(100vw - 20px)); padding: 9px 12px; font-size: 13px; }
+  .help-panel { top: var(--guide-top, 225px); right: 10px; width: min(250px, 48vw); max-height: var(--guide-max-height, 45dvh); padding: 9px 12px; font-size: 16px; }
   .continuation-actions { right: 10px; bottom: max(12px, env(safe-area-inset-bottom)); gap: 6px; }
+  .continuation-retry { right: 10px; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; padding: 7px 10px; font-size: 14px; }
   .continuation-actions button { min-height: 44px; padding: 7px 10px; font-size: 14px; }
   .stage-panel h2 { font-size: 18px; }
   .stage-panel .stage-step { font-size: 13px; }
   .stage-panel .stage-actions button, .stage-panel .back-button { min-height: 44px; padding: 7px 10px; font-size: 14px; }
-  .stage-panel .stage-info, .stage-panel .heat-info, .stage-panel .assembly-info,
+  .stage-panel .heat-info, .stage-panel .assembly-info,
   .stage-panel .glue-info, .stage-panel .winding-info { font-size: 13px; }
   .stage-panel .stage-progress { width: min(220px, 48%); }
   .stage-panel .heat-info, .stage-panel .assembly-info,
@@ -260,7 +270,6 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
   .stage-panel .hud-bottom { gap: 6px; }
 }
 @media (max-width: 380px) {
-  .stage-panel .stage-info { width: 100%; }
   .stage-panel .hud-header { align-items: flex-start; gap: 4px; }
   .stage-panel .hud-header-actions { flex-shrink: 0; gap: 4px; }
   .stage-panel .stage-heading, .stage-panel.bending .stage-heading { display: block; flex: 1; min-width: 0; }
@@ -310,8 +319,8 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
 .stage-panel .stage-actions .secondary-button { min-width: 160px; }
 .stage-panel .stage-actions .primary-button { min-width: 190px; }
 .help-button { width: 52px; height: 52px; font-size: 34px; }
-.help-panel, .continuation-dialogue, .continuation-progress,
-.stage-panel .stage-info, .stage-panel .heat-info, .stage-panel .assembly-info,
+  .help-panel, .continuation-dialogue, .continuation-progress,
+  .stage-panel .heat-info, .stage-panel .assembly-info,
 .stage-panel .glue-info, .stage-panel .winding-info { font-size: 23px; }
 .help-panel { font-size: 24px; }
 #heat-rules, #heat-results, .stage-panel #heat-results, .stage-panel #heat-status,
@@ -359,6 +368,7 @@ dialog .primary-button { font-size: 33px; }
   100% { opacity: 0; transform: translate(-50%, -65%) rotate(5deg) scale(.8); }
 }
 .rapid-cue { position: fixed; z-index: 4; width: 120px; height: 110px; pointer-events: none; transform: translate(-50%, -50%); }
+#continuation-rapid-cue { z-index: 6; }
 .rapid-hand { position: absolute; left: 28px; top: 0; color: #fff4c4; font-size: 54px; text-shadow: 0 2px 4px #635130; animation: rapid-tap .32s ease-in-out infinite alternate; }
 .rapid-wave { position: absolute; left: 30px; top: 52px; width: 62px; height: 32px; border: 4px solid #ffe16a; border-radius: 50%; animation: rapid-wave .64s ease-out infinite; }
 .rapid-cue strong { position: absolute; top: 55px; left: 75px; padding: 5px 12px; border: 3px solid #fff; border-radius: 16px; background: #e74e32; color: #fff; font-size: 29px; white-space: nowrap; text-shadow: 2px 2px #a63822; box-shadow: 0 3px 0 #a63822; animation: rapid-shake .24s ease-in-out infinite alternate; }
@@ -381,14 +391,14 @@ dialog .primary-button { font-size: 33px; }
   .stage-panel .stage-actions .secondary-button { min-width: 100px; }
   .stage-panel .stage-actions .primary-button { min-width: 110px; }
   .stage-panel #bending-actions .primary-button:last-child { min-width: 70px; }
-  .stage-panel .stage-info, .stage-panel .heat-info, .stage-panel .assembly-info,
+  .stage-panel .heat-info, .stage-panel .assembly-info,
   .stage-panel .glue-info, .stage-panel .winding-info,
   .continuation-dialogue, .continuation-progress, .help-panel { font-size: 19px; }
   .help-panel { font-size: 24px; }
   .stage-panel #heat-results, .stage-panel #heat-status, #heat-rules, #heat-results,
   .winding-pad-label, .archery-progress small { font-size: 23px; }
   .continuation-dialogue { width: min(270px, 43vw); padding: 9px 12px; }
-  .continuation-progress { width: min(290px, 42vw); }
+  .continuation-progress:not(.archery-progress), .stage-panel .early-craft-progress { width: min(290px, 42vw); }
   .glue-choice { min-height: 58px; padding: 8px 6px; font-size: 26px; }
   .intro-card > p:not(.eyebrow) { font-size: 26px; }
   .intro-card h1 { font-size: 45px; }
@@ -402,15 +412,10 @@ dialog .primary-button { font-size: 33px; }
   .result-icon { font-size: 59px; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  .stage-panel #early-dialogue, .continuation-panel .continuation-dialogue { top: var(--guide-top, 225px); right: 10px; width: min(250px, 48vw); max-height: var(--guide-max-height, 110px); overflow: auto; pointer-events: auto; }
+  .continuation-progress:not(.archery-progress), .stage-panel .early-craft-progress { top: var(--guide-top, 225px); right: 10px; width: min(250px, 48vw); max-height: var(--guide-max-height, 110px); overflow: auto; }
+  .help-panel { top: var(--guide-top, 225px); right: 10px; width: min(250px, 48vw); max-height: var(--guide-max-height, 110px); }
   .stage-panel .heat-info, .stage-panel .assembly-info,
   .stage-panel .glue-info, .stage-panel .winding-info { width: min(310px, calc(50vw - 20px)); max-height: var(--guide-max-height, 160px); overflow: auto; pointer-events: auto; }
-  .stage-panel.winding #early-dialogue {
-    right: auto; left: 10px; width: min(250px, calc(50vw - 20px));
-    top: calc(var(--guide-top, 225px) + var(--winding-info-height, 70px) + 8px);
-    max-height: max(44px, calc(var(--guide-max-height, 160px) - var(--winding-info-height, 70px) - 8px));
-  }
-  .stage-panel .stage-info { font-size: 19px; }
   .stage-panel .hud-bottom { flex-wrap: wrap; }
   .stage-panel .stage-actions { width: 100%; }
   .stage-panel #bending-actions { gap: 6px; }
@@ -424,7 +429,6 @@ dialog .primary-button { font-size: 33px; }
   .stage-panel #bending-controls, .stage-panel .assembly-info,
   .stage-panel .glue-info, .stage-panel .winding-info { margin-top: var(--controls-gap, 120px); }
   .stage-panel .hud-bottom { flex-wrap: nowrap; }
-  .stage-panel .stage-info { width: min(46%, 310px); }
   .stage-panel .stage-actions { width: auto; }
   .stage-panel .stage-actions button { flex: 0 0 auto; min-height: 58px; }
   .stage-panel #early-dialogue, .continuation-panel .continuation-dialogue { top: 85px; max-height: calc(100dvh - 165px); overflow: auto; pointer-events: auto; }
