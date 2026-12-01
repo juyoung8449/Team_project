@@ -868,9 +868,9 @@
           camera,
           anchor: arrow,
           point: new THREE.Vector3(),
-          task: () => phase === "dragging" ? "pull-ready"
-          : phase === "ready" || phase === "pull-ready" ? phase : null,
-          progress: () => separationProgress,
+          resetTimerOnInput: false,
+          task: () => ["ready", "moving", "pull-ready", "dragging"].includes(phase) ? "separating" : null,
+          progress: () => `${phase}:${separationProgress}`,
           advance(delta) {
             if (phase === "ready") beginFocus();
             else if (phase === "pull-ready" || phase === "dragging") {

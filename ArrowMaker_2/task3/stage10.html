@@ -772,9 +772,9 @@
           camera,
           anchor: arrow,
           point: new THREE.Vector3(),
-          task: () => phase === "head-dragging" ? "head-ready"
-          : ["laid", "head-ready", "tap-ready"].includes(phase) ? phase : null,
-          progress: () => hitCount,
+          resetTimerOnInput: false,
+          task: () => phase === "complete" ? null : "fitting",
+          progress: () => `${phase}:${hitCount}`,
           advance(delta) {
             if (phase === "laid") {
               phase = "turning";

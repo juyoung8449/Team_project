@@ -1,7 +1,8 @@
 "use strict";
 
 window.createStageHelp = function ({
-  canvas, camera, anchor, point, verticalPosition, resetTimerOnInput = true, task, progress, advance
+  canvas, camera, anchor, point, verticalPosition, offsetAbove = () => 42,
+  resetTimerOnInput = true, task, progress, advance
 }) {
   const button = document.createElement("button");
   button.type = "button";
@@ -97,7 +98,7 @@ window.createStageHelp = function ({
       const rect = canvas.getBoundingClientRect();
       const x = rect.left + (point.x + 1) * rect.width / 2;
       const y = verticalPosition === undefined
-        ? rect.top + (1 - point.y) * rect.height / 2 - 42
+        ? rect.top + (1 - point.y) * rect.height / 2 - offsetAbove()
         : rect.top + rect.height * verticalPosition;
       button.style.left = `${Math.max(54, Math.min(innerWidth - 54, x))}px`;
       button.style.top = `${Math.max(42, Math.min(innerHeight - 16, y))}px`;

@@ -512,6 +512,11 @@
           renderer.setSize(width, height, false);
         }
 
+        function getCarveGuidePosition(point) {
+          point.set(0, THREE.MathUtils.lerp(nockTop - cutDepth / 2, guideBottom, carveProgress), shaftRadius);
+          return nockGroup.localToWorld(point);
+        }
+
         function updateInteractionGuide() {
           clickGuide.toggleAttribute("hidden", phase !== "laid");
           carveGuide.toggleAttribute("hidden", phase !== "carving");
@@ -521,11 +526,7 @@
           arrow.updateMatrixWorld(true);
           const point = phase === "laid"
             ? arrow.localToWorld(new THREE.Vector3(0, shaftLength * 0.6, 0))
-            : nockGroup.localToWorld(new THREE.Vector3(
-              0,
-              THREE.MathUtils.lerp(nockTop - cutDepth / 2, guideBottom, carveProgress),
-              shaftRadius
-            ));
+            : getCarveGuidePosition(new THREE.Vector3());
           point.project(camera);
           const rect = renderer.domElement.getBoundingClientRect();
           const x = rect.left + (point.x + 1) * rect.width / 2;
@@ -693,10 +694,14 @@
         const stageHelp = window.createStageHelp({
           canvas: renderer.domElement,
           camera,
-          anchor: arrow,
+          anchor: {
+            getWorldPosition: (point) => phase === "carving" ? getCarveGuidePosition(point) : arrow.getWorldPosition(point)
+          },
           point: new THREE.Vector3(),
-          task: () => phase === "laid" || phase === "carving" ? phase : null,
-          progress: () => carveProgress,
+          offsetAbove: () => phase === "carving" ? 86 : 42,
+          resetTimerOnInput: false,
+          task: () => phase === "complete" ? null : "carving",
+          progress: () => `${phase}:${carveProgress}`,
           advance(delta) {
             if (phase === "laid") {
               phase = "turning";

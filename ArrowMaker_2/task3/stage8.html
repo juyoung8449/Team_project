@@ -626,6 +626,7 @@
         const progressValue = document.getElementById("progress-value");
         const progressFill = document.getElementById("progress-fill");
         const progressTrack = document.querySelector(".progress-track");
+        const progressCard = document.querySelector(".progress-card");
         const progressHint = document.getElementById("progress-hint");
         const progressState = document.getElementById("progress-state");
         const gestureInstruction = document.getElementById("gesture-instruction");
@@ -928,6 +929,7 @@
         bamboo.add(holeTarget);
 
         const nockLength = shaftLength / 10;
+        const nockOverlap = 0.08;
         const nockMaterial = new THREE.MeshStandardMaterial({
           color: 0xd8c18d,
           roughness: 0.76,
@@ -1124,6 +1126,7 @@
 
         function updateProgress() {
           const percent = Math.round(drillProgress * 100);
+          progressCard.hidden = phase === "dipNock" || phase === "attachNock" || phase === "complete";
           progressValue.textContent = `${percent}%`;
           progressFill.style.width = `${percent}%`;
           progressTrack.setAttribute("aria-valuenow", String(percent));
@@ -1220,22 +1223,24 @@
           updateProgress();
         }
 
-        function finishNockDip() {
+        function finishNockDip(returnToOrigin = true) {
           nockGlue.visible = true;
           nockDipped = true;
-          nockGroup.position.copy(nockOrigin);
+          if (returnToOrigin) nockGroup.position.copy(nockOrigin);
           phase = "attachNock";
-          instruction.textContent = "풀칠된 오늬를 원래 자리에서 화살대 끝으로 드래그하세요.";
+          instruction.textContent = "풀칠된 오늬를 화살대 끝에 끼워주세요.";
           updateProgress();
         }
 
+        function getNockAttachmentPosition(target) {
+          holeTarget.getWorldPosition(target);
+          target.x += nockLength / 2 - nockOverlap;
+          return target;
+        }
+
         function attachNock() {
-          const overlap = 0.08;
-          nockGroup.position.set(
-            bamboo.position.x + bambooEnd + nockLength / 2 - overlap,
-            bamboo.position.y,
-            bamboo.position.z
-          );
+          getNockAttachmentPosition(nockGroup.position);
+          nockGroup.quaternion.copy(bodyAxis);
           hole.visible = false;
           phase = "complete";
           instruction.textContent = "오늬가 화살대 끝에 단단히 붙었습니다.";
@@ -1264,6 +1269,7 @@
           for (const roundedEnd of bambooAsset.ends) roundedEnd.visible = true;
           nockGroup.visible = false;
           nockGroup.position.copy(nockOrigin);
+          nockGroup.quaternion.copy(bodyAxis);
           nockGlue.visible = false;
           bowl.visible = false;
           completionScreen.classList.remove("is-visible");
@@ -1412,14 +1418,77 @@
         resize();
         updateProgress();
         
-        const helpNockTarget = new THREE.Vector3();
+        const uprightNock = new THREE.Quaternion();
+        let assistedNockMotion = null;
+
+        function createNockRoute() {
+          const start = nockGroup.position.clone();
+          const orientation = nockGroup.quaternion.clone();
+          const liquid = glueLiquid.getWorldPosition(new THREE.Vector3());
+          const clearance = Math.max(liquid.y + 0.45, start.y + 0.15);
+          const atClearance = (position) => position.clone().setY(clearance);
+          const route = [{ position: atClearance(start), orientation }];
+
+          if (phase === "dipNock") {
+            const dip = liquid.clone().addScaledVector(up, nockLength / 2 - 0.018);
+            route.push(
+              { position: atClearance(liquid), orientation },
+              { position: atClearance(liquid), orientation: uprightNock },
+              { position: dip, orientation: uprightNock }
+            );
+          } else {
+            const fitted = getNockAttachmentPosition(new THREE.Vector3());
+            const approach = fitted.clone();
+            approach.x += nockOverlap + 0.16;
+            route.push(
+              { position: atClearance(start), orientation: bodyAxis },
+              { position: atClearance(approach), orientation: bodyAxis },
+              { position: approach, orientation: bodyAxis },
+              { position: fitted, orientation: bodyAxis }
+            );
+          }
+          return { route, start, orientation, elapsed: 0 };
+        }
+
+        function advanceNockMotion(delta) {
+          if (!assistedNockMotion) assistedNockMotion = createNockRoute();
+          const motion = assistedNockMotion;
+          const next = motion.route[0];
+          const duration = Math.max(0.22, motion.start.distanceTo(next.position) / 3.4);
+          motion.elapsed += delta;
+          const amount = THREE.MathUtils.smoothstep(motion.elapsed / duration, 0, 1);
+          nockGroup.position.lerpVectors(motion.start, next.position, amount);
+          nockGroup.quaternion.slerpQuaternions(motion.orientation, next.orientation, amount);
+          if (motion.elapsed < duration) return;
+
+          motion.route.shift();
+          if (motion.route.length) {
+            motion.start.copy(next.position);
+            motion.orientation.copy(next.orientation);
+            motion.elapsed = 0;
+          } else {
+            assistedNockMotion = null;
+            if (phase === "dipNock") finishNockDip(false);
+            else attachNock();
+          }
+        }
+
         const stageHelp = window.createStageHelp({
           canvas: renderer.domElement,
           camera,
           anchor: bamboo,
           point: new THREE.Vector3(),
-          task: () => ["positionShaft", "drilling", "dipNock", "attachNock"].includes(phase) ? phase : null,
-          progress: () => drillProgress,
+          resetTimerOnInput: false,
+          task: () => {
+            if (phase === "positionShaft" || phase === "drilling") return "drilling";
+            if (phase === "dipNock" || phase === "attachNock") return "attaching";
+            return null;
+          },
+          progress: () => {
+            if (phase === "positionShaft") return -1;
+            if (phase === "attachNock") return 2;
+            return drillProgress;
+          },
           advance(delta) {
             if (phase === "positionShaft") {
               positionShaftForDrilling();
@@ -1431,17 +1500,7 @@
               updateProgress();
               if (drillProgress === 1) beginAlignment();
             } else if (phase === "dipNock" || phase === "attachNock") {
-              if (phase === "dipNock") glueLiquid.getWorldPosition(helpNockTarget);
-              else holeTarget.getWorldPosition(helpNockTarget);
-              const distance = nockGroup.position.distanceTo(helpNockTarget);
-              const travel = delta * 4;
-              if (distance > travel) {
-                nockGroup.position.lerp(helpNockTarget, travel / distance);
-              } else if (phase === "dipNock") {
-                finishNockDip();
-              } else {
-                attachNock();
-              }
+              advanceNockMotion(delta);
             }
           }
         });
@@ -1465,7 +1524,7 @@
           }
           updateShaftGuides();
           updateNockGuide();
-          stageHelp.update(phase === "complete");
+          stageHelp.update(phase === "complete", phase === "aligning");
           renderer.render(scene, camera);
         });      })();
       announceStageReady();

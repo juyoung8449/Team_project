@@ -690,6 +690,7 @@
           camera,
           anchor: arrow,
           point: new THREE.Vector3(),
+          resetTimerOnInput: false,
           task: () => phase === "ready" || phase === "dragging" ? "attaching" : null,
           progress: () => attachedCount,
           advance(delta) {
