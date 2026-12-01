@@ -509,16 +509,6 @@
         let dragOffsetY = 0;
         let isDraggingHead = false;
 
-        // Mobile portrait mode camera adjustment
-        const isPortraitMobile = window.innerWidth <= 620 && window.innerHeight > window.innerWidth;
-        if (isPortraitMobile) {
-          const aspectRatioDiff = window.innerWidth / window.innerHeight;
-          const desktopAspect = 0.5625;
-          const scaleAdjustment = desktopAspect / aspectRatioDiff;
-          laidCameraPosition.multiplyScalar(1 / scaleAdjustment);
-          closeCameraPosition.multiplyScalar(1 / scaleAdjustment);
-        }
-
         camera.position.copy(laidCameraPosition);
         camera.lookAt(cameraTarget);
 
@@ -526,6 +516,27 @@
           const width = Math.max(1, host.clientWidth);
           const height = Math.max(1, host.clientHeight);
           camera.aspect = width / height;
+          const usePortraitCloseView = width <= 820 && height > width;
+          const portraitScale = width <= 620 && height > width ? camera.aspect / 0.5625 : 1;
+          laidCameraPosition.set(0, 4.5, 8.8).multiplyScalar(portraitScale);
+
+          const workStart = initialHeadPosition - arrowheadLength;
+          const workEnd = shaftLength + nockLength;
+          const portraitWorkCenter = (workStart + workEnd) / 2 + 0.18;
+          const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+          const closeDistance = usePortraitCloseView ? (workEnd - workStart) / (2 * halfView * 0.86) : 1.95;
+          const closeHeight = usePortraitCloseView ? closeDistance * 0.22 : 0.3;
+          closeCameraTarget.x = arrow.position.x + (usePortraitCloseView ? portraitWorkCenter : -0.6);
+          closeCameraPosition.copy(closeCameraTarget).add(new THREE.Vector3(0, closeHeight, closeDistance));
+
+          if (phase === "laid") {
+            camera.position.copy(laidCameraPosition);
+            cameraTarget.copy(laidCameraTarget);
+          } else if (phase !== "turning") {
+            camera.position.copy(closeCameraPosition);
+            cameraTarget.copy(closeCameraTarget);
+          }
+          camera.lookAt(cameraTarget);
           camera.updateProjectionMatrix();
           renderer.setSize(width, height, false);
         }
