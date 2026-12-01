@@ -453,7 +453,7 @@
     <section class="intro" aria-live="polite">
       <p class="eyebrow">STAGE 05 &nbsp; / &nbsp; FINISHING</p>
       <h1>대나무 좌우 끝을<br><em>둥글게 다듬어 주세요</em></h1>
-      <p id="instruction">대나무 양쪽 끝을 각각 클릭해 모서리를 다듬으세요.</p>
+      <p id="instruction">오른쪽부터 대나무 끝을 클릭해 모서리를 다듬으세요.</p>
       <div class="gesture-note">
         <span class="cut-icon" aria-hidden="true">◯</span>
         <span>좌우 끝을 클릭해 둥글게 만들어 주세요</span>
@@ -470,7 +470,7 @@
           <div id="progress-fill"></div>
         </div>
         <div class="progress-label">
-          <span id="progress-hint">대나무 좌우 끝을 클릭해 다듬어주세요</span>
+          <span id="progress-hint">오른쪽 끝을 클릭해 다듬어주세요</span>
           <span id="progress-state">다듬기 준비</span>
         </div>
       </div>
@@ -641,7 +641,6 @@
           const marker = new THREE.Group();
           marker.position.x = roundPositions[index];
           marker.userData.markerIndex = index;
-          marker.userData.side = index === 0 ? "left" : "right";
           marker.userData.rounded = false;
           marker.userData.materials = [];
           bamboo.add(marker);
@@ -661,7 +660,6 @@
             const angle = dotIndex / dotCount * Math.PI * 2;
             const dot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), dotMaterial);
             dot.position.set(0, Math.cos(angle) * 0.06, Math.sin(angle) * 0.06);
-            dot.userData.markerIndex = index;
             dot.castShadow = true;
             marker.add(dot);
           }
@@ -671,7 +669,6 @@
             hitTargetMaterial
           );
           hitTarget.quaternion.copy(cutAxis);
-          hitTarget.userData.markerIndex = index;
           marker.add(hitTarget);
 
           const roundedCap = createBambooRoundedEnd(THREE, bambooAsset, roundPositions[index]);
@@ -679,18 +676,73 @@
           roundedCaps.push(roundedCap);
         }
 
+        const roundOrder = [roundMarkers[1], roundMarkers[0]];
+        const cameraTarget = new THREE.Vector3(0, 1.05, 0);
+        const focusStartTarget = new THREE.Vector3();
+        const focusEndTarget = new THREE.Vector3();
+        const focusStartPosition = new THREE.Vector3();
+        const focusEndPosition = new THREE.Vector3();
+        const focusOffset = new THREE.Vector3(0, 1.05, 1.8);
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let focusStartedAt = 0;
+        let holdUntil = 0;
+        const chipOrigin = new THREE.Vector3();
+        const chipClock = new THREE.Clock();
+        const chipGeometry = new THREE.TetrahedronGeometry(1);
+        const chipMaterials = [0xe9c581, 0xc28a4c, 0xf2d69f].map((color) =>
+          new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+        );
+        const woodChips = Array.from({ length: 15 }, (_, index) => {
+          const mesh = new THREE.Mesh(chipGeometry, chipMaterials[index % chipMaterials.length]);
+          mesh.visible = false;
+          scene.add(mesh);
+          return { mesh, velocity: new THREE.Vector3(), age: 0, lifetime: 0 };
+        });
+
+        function burstWoodChips(marker) {
+          marker.getWorldPosition(chipOrigin);
+          const outward = marker === roundOrder[0] ? 1 : -1;
+          for (const chip of woodChips) {
+            chip.age = 0;
+            chip.lifetime = THREE.MathUtils.randFloat(0.23, 0.44);
+            chip.velocity.set(
+              outward * THREE.MathUtils.randFloat(0.2, 1.1),
+              THREE.MathUtils.randFloat(0.2, 1.25),
+              THREE.MathUtils.randFloat(-0.65, 0.8)
+            );
+            chip.mesh.position.copy(chipOrigin);
+            chip.mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+            const size = THREE.MathUtils.randFloat(0.009, 0.023);
+            chip.mesh.scale.set(size * 1.8, size, size * 0.65);
+            chip.mesh.visible = true;
+          }
+        }
+
+        function updateWoodChips(delta) {
+          for (const chip of woodChips) {
+            if (!chip.mesh.visible) continue;
+            chip.age += delta;
+            if (chip.age >= chip.lifetime) {
+              chip.mesh.visible = false;
+              continue;
+            }
+            chip.mesh.position.addScaledVector(chip.velocity, delta);
+            chip.velocity.y -= 3.4 * delta;
+            chip.mesh.rotation.x += 9 * delta;
+            chip.mesh.rotation.z += 6 * delta;
+          }
+        }
+
         function resize() {
           const width = Math.max(1, host.clientWidth);
           const height = Math.max(1, host.clientHeight);
           camera.aspect = width / height;
-          camera.position.set(0, 6.75, 10.8);
-          camera.lookAt(0, 1.05, 0);
           camera.updateProjectionMatrix();
           renderer.setSize(width, height, false);
         }
 
         let roundCount = 0;
-        let phase = "playing";
+        let phase = "focusing";
         let hoveredMarker = null;
         let toastTimer = 0;
 
@@ -700,10 +752,10 @@
           progressFill.style.width = `${percent}%`;
           progressTrack.setAttribute("aria-valuenow", String(roundCount));
           if (roundCount === 0) {
-            progressHint.textContent = "대나무 좌우 끝을 클릭해 다듬어주세요";
+            progressHint.textContent = "오른쪽 끝을 클릭해 다듬어주세요";
             progressState.textContent = "다듬기 준비";
           } else if (roundCount < roundMarkers.length) {
-            progressHint.textContent = "한쪽 끝을 다듬었어요. 반대쪽도 클릭하세요";
+            progressHint.textContent = "왼쪽 끝을 클릭해 다듬어주세요";
             progressState.textContent = "다듬는 중";
           } else {
             progressHint.textContent = "양쪽 끝을 모두 둥글게 다듬었습니다";
@@ -722,12 +774,8 @@
 
         function findMarkerAtPointer() {
           if (phase !== "playing") return null;
-          const available = roundMarkers.filter((marker) => marker.visible && !marker.userData.rounded);
-          if (available.length === 0) return null;
-          const intersections = raycaster.intersectObjects(available, true);
-          if (intersections.length === 0) return null;
-          const markerIndex = intersections[0].object.userData.markerIndex;
-          return Number.isInteger(markerIndex) ? roundMarkers[markerIndex] : null;
+          const marker = roundOrder[roundCount];
+          return raycaster.intersectObject(marker, true).length ? marker : null;
         }
 
         function updateHover(marker) {
@@ -755,9 +803,31 @@
           toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2400);
         }
 
+        function focusCurrentEnd() {
+          phase = "focusing";
+          focusStartedAt = performance.now();
+          focusStartTarget.copy(cameraTarget);
+          focusStartPosition.copy(camera.position);
+          roundOrder[roundCount].getWorldPosition(focusEndTarget);
+          focusEndPosition.copy(focusEndTarget).add(focusOffset);
+        }
+
+        function updateFocus(timestamp) {
+          const progress = reducedMotion.matches ? 1 : THREE.MathUtils.clamp((timestamp - focusStartedAt) / 850, 0, 1);
+          const eased = progress * progress * (3 - 2 * progress);
+          camera.position.lerpVectors(focusStartPosition, focusEndPosition, eased);
+          cameraTarget.lerpVectors(focusStartTarget, focusEndTarget, eased);
+          camera.lookAt(cameraTarget);
+          if (progress === 1) {
+            roundOrder[roundCount].visible = true;
+            phase = "playing";
+            if (roundCount > 0) instruction.textContent = "왼쪽 끝을 클릭해 모서리를 다듬으세요.";
+          }
+        }
+
         function roundBamboo(marker) {
-          if (phase !== "playing" || !marker || marker.userData.rounded) return;
-          const isLeft = marker.userData.side === "left";
+          if (phase !== "playing" || marker !== roundOrder[roundCount]) return;
+          burstWoodChips(marker);
           marker.userData.rounded = true;
           marker.visible = false;
           flatCaps[marker.userData.markerIndex].visible = false;
@@ -767,21 +837,22 @@
           updateHover(null);
 
           if (roundCount === roundMarkers.length) {
-            phase = "complete";
+            phase = "finishing";
+            holdUntil = performance.now() + 450;
             instruction.textContent = "대나무 양쪽 끝을 둥글게 다듬었습니다.";
-            document.getElementById("complete-screen").classList.add("is-visible");
           } else {
-            const sideText = isLeft ? "왼쪽" : "오른쪽";
-            instruction.textContent = `${sideText} 끝을 다듬었어요. 반대쪽도 클릭하세요.`;
+            instruction.textContent = "오른쪽 끝을 다듬었어요.";
+            phase = "holding";
+            holdUntil = performance.now() + 700;
           }
         }
 
         function resetStage() {
-          phase = "playing";
           roundCount = 0;
           hoveredMarker = null;
+          for (const chip of woodChips) chip.mesh.visible = false;
           for (const marker of roundMarkers) {
-            marker.visible = true;
+            marker.visible = false;
             marker.userData.rounded = false;
             marker.userData.materials[0].emissive.setHex(0x6a3b12);
             marker.userData.materials[0].emissiveIntensity = 0.4;
@@ -796,7 +867,11 @@
             roundedCaps[index].visible = false;
           }
           document.getElementById("complete-screen").classList.remove("is-visible");
-          instruction.textContent = "대나무 양쪽 끝을 각각 클릭해 모서리를 다듬으세요.";
+          instruction.textContent = "오른쪽부터 대나무 끝을 클릭해 모서리를 다듬으세요.";
+          cameraTarget.set(0, 1.05, 0);
+          camera.position.set(0, 6.75, 10.8);
+          camera.lookAt(cameraTarget);
+          focusCurrentEnd();
           updateProgress();
           renderer.domElement.style.cursor = "default";
           toast.classList.remove("is-visible");
@@ -804,7 +879,6 @@
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
-        const clock = new THREE.Clock();
 
         renderer.domElement.addEventListener("pointermove", (event) => {
           updatePointer(event);
@@ -831,24 +905,32 @@
 
         window.addEventListener("resize", resize);
         resize();
-        updateProgress();
+        resetStage();
         let helpRoundClock = 0;
         const stageHelp = window.createStageHelp({
           canvas: renderer.domElement,
           camera,
-          anchor: bamboo,
+          anchor: { getWorldPosition: (point) => roundOrder[roundCount].getWorldPosition(point) },
           point: new THREE.Vector3(),
           task: () => phase === "playing" ? phase : null,
           progress: () => roundCount,
           advance(delta) {
+            if (phase !== "playing") return;
             helpRoundClock += delta;
             if (helpRoundClock < 0.55) return;
             helpRoundClock = 0;
-            roundBamboo(roundMarkers.find((marker) => !marker.userData.rounded));
+            roundBamboo(roundOrder[roundCount]);
           }
         });
 
-        renderer.setAnimationLoop(() => {
+        renderer.setAnimationLoop((timestamp) => {
+          updateWoodChips(Math.min(chipClock.getDelta(), 0.05));
+          if (phase === "holding" && timestamp >= holdUntil) focusCurrentEnd();
+          if (phase === "finishing" && timestamp >= holdUntil) {
+            phase = "complete";
+            document.getElementById("complete-screen").classList.add("is-visible");
+          }
+          if (phase === "focusing") updateFocus(timestamp);
           stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
