@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>char_cop · 화랑 캐릭터 에셋</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #eee8dc;
+      --muted: #a7aaa2;
+      --gold: #d7ad6c;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #17211e;
+      color: var(--ink);
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+
+    #scene { position: fixed; inset: 0; }
+    #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(13, 20, 18, .64), transparent 54%),
+        linear-gradient(0deg, rgba(11, 17, 15, .55), transparent 34%, rgba(11, 17, 15, .18));
+    }
+
+    header {
+      position: fixed;
+      top: 28px;
+      left: clamp(24px, 5vw, 72px);
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(215, 173, 108, .65);
+      border-radius: 50%;
+      color: var(--gold);
+      font: 18px Georgia, serif;
+    }
+
+    .heading { display: grid; gap: 4px; }
+    .heading small { color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: .22em; }
+    .heading strong { font-size: 14px; font-weight: 600; letter-spacing: .06em; }
+
+    .caption {
+      position: fixed;
+      bottom: 34px;
+      left: clamp(24px, 5vw, 72px);
+    }
+
+    .caption p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .04em;
+    }
+
+    .caption h1 {
+      margin: 0 0 8px;
+      font: 500 clamp(29px, 4vw, 43px) "Batang", "Nanum Myeongjo", serif;
+      letter-spacing: -.07em;
+    }
+
+    .controls {
+      position: fixed;
+      right: clamp(20px, 4vw, 56px);
+      bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #b6b9b0;
+      font-size: 10px;
+    }
+
+    button {
+      min-height: 36px;
+      padding: 0 13px;
+      border: 1px solid rgba(232, 214, 174, .23);
+      border-radius: 8px;
+      background: rgba(25, 34, 31, .75);
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: rgba(215, 173, 108, .7); }
+
+    #load-error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: #17211e;
+      color: #f1dfbf;
+      text-align: center;
+    }
+
+    #load-error.is-visible { display: grid; }
+
+    @media (max-width: 620px) {
+      header { top: 18px; left: 20px; }
+      .caption { bottom: 92px; left: 22px; right: 22px; }
+      .caption p { max-width: 420px; line-height: 1.6; }
+      .controls { right: 20px; bottom: 21px; left: 22px; justify-content: space-between; }
+      .controls span { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene" aria-label="회전해 앞면과 뒷면을 살펴볼 수 있는 화랑 캐릭터 3D 에셋"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <header>
+    <div class="mark" aria-hidden="true">矢</div>
+    <div class="heading"><small>HANDCRAFT WORKSHOP / ASSET</small><strong>화랑</strong></div>
+  </header>
+  <section class="caption">
+    <h1>화랑 캐릭터</h1>
+    <p>활을 들고 있는 활쏘기 전사 캐릭터입니다.</p>
+  </section>
+  <div class="controls">
+    <span>드래그하여 회전 · 휠로 확대</span>
+    <button id="reset-view" type="button">시점 초기화</button>
+  </div>
+  <div id="load-error" role="alert">3D 에셋을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 페이지를 새로고침해주세요.</div>
+
+  <script type="module">
+    const errorScreen = document.getElementById("load-error");
+    import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
+      const host = document.getElementById("scene");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x17211e);
+      scene.fog = new THREE.Fog(0x17211e, 12, 24);
+
+      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      host.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xe4ddc5, 0x263732, 1.9));
+      const keyLight = new THREE.DirectionalLight(0xffd8a0, 3.2);
+      keyLight.position.set(-4.5, 7, 5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.camera.left = -2;
+      keyLight.shadow.camera.right = 2;
+      keyLight.shadow.camera.top = 2;
+      keyLight.shadow.camera.bottom = -2;
+      keyLight.shadow.bias = -0.00025;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.PointLight(0x8eaa8b, 12, 12, 2);
+      fillLight.position.set(-3.5, 2.5, -2);
+      scene.add(fillLight);
+      const edgeLight = new THREE.DirectionalLight(0xc8d1c2, 1.4);
+      edgeLight.position.set(3, -2, -4);
+      scene.add(edgeLight);
+
+      const backdrop = new THREE.Mesh(
+        new THREE.PlaneGeometry(80, 80),
+        new THREE.MeshStandardMaterial({ color: 0x202923, roughness: 0.96 })
+      );
+      backdrop.position.z = -0.8;
+      scene.add(backdrop);
+
+      const character = new THREE.Group();
+      scene.add(character);
+
+      // 머리
+      const headGeometry = new THREE.SphereGeometry(0.42, 32, 32);
+      const skinMaterial = new THREE.MeshStandardMaterial({
+        color: 0xe8b89c,
+        roughness: 0.35,
+        metalness: 0
+      });
+      const head = new THREE.Mesh(headGeometry, skinMaterial);
+      head.position.y = 0.8;
+      head.scale.set(0.95, 1.05, 0.95);
+      head.castShadow = true;
+      head.receiveShadow = true;
+      character.add(head);
+
+      // 왼쪽 눈 흰자위
+      const eyeGeom = new THREE.SphereGeometry(0.11, 20, 20);
+      const eyeWhiteMat = new THREE.MeshStandardMaterial({ 
+        color: 0xffffff, 
+        roughness: 0.2,
+        metalness: 0
+      });
+      const eyeL = new THREE.Mesh(eyeGeom, eyeWhiteMat);
+      eyeL.position.set(-0.14, 0.9, 0.38);
+      eyeL.scale.set(1.15, 1.15, 0.6);
+      eyeL.castShadow = true;
+      character.add(eyeL);
+
+      // 오른쪽 눈 흰자위
+      const eyeR = new THREE.Mesh(eyeGeom, eyeWhiteMat);
+      eyeR.position.set(0.14, 0.9, 0.38);
+      eyeR.scale.set(1.15, 1.15, 0.6);
+      eyeR.castShadow = true;
+      character.add(eyeR);
+
+      // 왼쪽 동공
+      const pupilGeom = new THREE.SphereGeometry(0.055, 20, 20);
+      const pupilMat = new THREE.MeshStandardMaterial({ 
+        color: 0x7a5230,
+        roughness: 0.4
+      });
+      const pupilL = new THREE.Mesh(pupilGeom, pupilMat);
+      pupilL.position.set(-0.14, 0.9, 0.44);
+      pupilL.castShadow = true;
+      character.add(pupilL);
+
+      // 오른쪽 동공
+      const pupilR = new THREE.Mesh(pupilGeom, pupilMat);
+      pupilR.position.set(0.14, 0.9, 0.44);
+      pupilR.castShadow = true;
+      character.add(pupilR);
+
+      // 코 (작고 귀여운)
+      const noseGeometry = new THREE.SphereGeometry(0.07, 16, 16);
+      const noseMaterial = new THREE.MeshStandardMaterial({
+        color: 0xf0a888,
+        roughness: 0.4
+      });
+      const nose = new THREE.Mesh(noseGeometry, noseMaterial);
+      nose.position.set(0, 0.65, 0.42);
+      nose.scale.set(0.9, 1.1, 0.8);
+      nose.castShadow = true;
+      character.add(nose);
+
+      // 입 (부드러운 곡선)
+      const mouthCurve = new THREE.LineCurve3(
+        new THREE.Vector3(-0.12, 0.45, 0.41),
+        new THREE.Vector3(0.12, 0.45, 0.41)
+      );
+      const tubeGeom = new THREE.TubeGeometry(mouthCurve, 8, 0.015, 8);
+      const mouthMat = new THREE.MeshStandardMaterial({
+        color: 0x8b6b47,
+        roughness: 0.5
+      });
+      const mouth = new THREE.Mesh(tubeGeom, mouthMat);
+      character.add(mouth);
+
+      // 양쪽 뺨 (분홍색)
+      const cheekGeom = new THREE.SphereGeometry(0.1, 16, 16);
+      const cheekMat = new THREE.MeshStandardMaterial({
+        color: 0xf4b5a3,
+        roughness: 0.5
+      });
+      const cheekL = new THREE.Mesh(cheekGeom, cheekMat);
+      cheekL.position.set(-0.32, 0.65, 0.3);
+      cheekL.scale.set(0.75, 0.9, 0.5);
+      cheekL.castShadow = true;
+      character.add(cheekL);
+
+      const cheekR = new THREE.Mesh(cheekGeom, cheekMat);
+      cheekR.position.set(0.32, 0.65, 0.3);
+      cheekR.scale.set(0.75, 0.9, 0.5);
+      cheekR.castShadow = true;
+      character.add(cheekR);
+
+      // 모자 (파란색, 반구 형태)
+      const hatBowl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({
+          color: 0x3d5a9b,
+          roughness: 0.4
+        })
+      );
+      hatBowl.position.set(0, 1.15, 0);
+      hatBowl.scale.set(1, 0.5, 1);
+      hatBowl.castShadow = true;
+      hatBowl.receiveShadow = true;
+      character.add(hatBowl);
+
+      // 모자 테두리 (갈색)
+      const hatBrim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.52, 0.1, 16, 100, 0, Math.PI * 2),
+        new THREE.MeshStandardMaterial({
+          color: 0x7a6c5d,
+          roughness: 0.5
+        })
+      );
+      hatBrim.position.set(0, 0.78, 0);
+      hatBrim.rotation.x = Math.PI / 2;
+      hatBrim.scale.set(1, 1, 0.3);
+      hatBrim.castShadow = true;
+      hatBrim.receiveShadow = true;
+      character.add(hatBrim);
+
+      // 왼쪽 깃털 (갈색)
+      const featherL = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 16, 16),
+        new THREE.MeshStandardMaterial({
+          color: 0xa68a73,
+          roughness: 0.5
+        })
+      );
+      featherL.position.set(-0.38, 1.3, -0.15);
+      featherL.scale.set(0.6, 1.3, 0.3);
+      featherL.rotation.z = -Math.PI / 2.5;
+      featherL.castShadow = true;
+      character.add(featherL);
+
+      // 오른쪽 깃털
+      const featherR = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 16, 16),
+        new THREE.MeshStandardMaterial({
+          color: 0xa68a73,
+          roughness: 0.5
+        })
+      );
+      featherR.position.set(0.38, 1.3, -0.15);
+      featherR.scale.set(0.6, 1.3, 0.3);
+      featherR.rotation.z = Math.PI / 2.5;
+      featherR.castShadow = true;
+      character.add(featherR);
+
+      // 목
+      const neckGeom = new THREE.CylinderGeometry(0.2, 0.25, 0.15, 16);
+      const neckMat = new THREE.MeshStandardMaterial({
+        color: 0xe8b89c,
+        roughness: 0.35
+      });
+      const neck = new THREE.Mesh(neckGeom, neckMat);
+      neck.position.y = 0.52;
+      neck.castShadow = true;
+      neck.receiveShadow = true;
+      character.add(neck);
+
+      // 몸통 (파란 조끼)
+      const torsoGeom = new THREE.BoxGeometry(0.48, 0.55, 0.32);
+      const torsoMat = new THREE.MeshStandardMaterial({
+        color: 0x4472c4,
+        roughness: 0.4
+      });
+      const torso = new THREE.Mesh(torsoGeom, torsoMat);
+      torso.position.y = 0.05;
+      torso.castShadow = true;
+      torso.receiveShadow = true;
+      character.add(torso);
+
+      // 왼쪽 소매 (하늘색)
+      const sleeveGeom = new THREE.CylinderGeometry(0.14, 0.12, 0.45, 16);
+      const sleeveMat = new THREE.MeshStandardMaterial({
+        color: 0xb5d9f1,
+        roughness: 0.4
+      });
+      const sleeveL = new THREE.Mesh(sleeveGeom, sleeveMat);
+      sleeveL.position.set(-0.38, 0.1, 0);
+      sleeveL.castShadow = true;
+      sleeveL.receiveShadow = true;
+      character.add(sleeveL);
+
+      // 오른쪽 소매
+      const sleeveR = new THREE.Mesh(sleeveGeom, sleeveMat);
+      sleeveR.position.set(0.38, 0.1, 0);
+      sleeveR.castShadow = true;
+      sleeveR.receiveShadow = true;
+      character.add(sleeveR);
+
+      // 왼쪽 손
+      const handGeom = new THREE.SphereGeometry(0.12, 16, 16);
+      const handL = new THREE.Mesh(handGeom, skinMaterial);
+      handL.position.set(-0.42, -0.3, 0);
+      handL.castShadow = true;
+      character.add(handL);
+
+      // 오른쪽 손
+      const handR = new THREE.Mesh(handGeom, skinMaterial);
+      handR.position.set(0.42, -0.3, 0);
+      handR.castShadow = true;
+      character.add(handR);
+
+      // 바지 (짙은 남색)
+      const pantsGeom = new THREE.BoxGeometry(0.42, 0.45, 0.3);
+      const pantsMat = new THREE.MeshStandardMaterial({
+        color: 0x2d4169,
+        roughness: 0.5
+      });
+      const pants = new THREE.Mesh(pantsGeom, pantsMat);
+      pants.position.set(0, -0.6, 0);
+      pants.castShadow = true;
+      pants.receiveShadow = true;
+      character.add(pants);
+
+      // 신발
+      const shoeGeom = new THREE.BoxGeometry(0.16, 0.14, 0.23);
+      const shoeMat = new THREE.MeshStandardMaterial({
+        color: 0x1a1f2e,
+        roughness: 0.6
+      });
+      const shoeL = new THREE.Mesh(shoeGeom, shoeMat);
+      shoeL.position.set(-0.14, -1.1, 0.07);
+      shoeL.castShadow = true;
+      shoeL.receiveShadow = true;
+      character.add(shoeL);
+
+      const shoeR = new THREE.Mesh(shoeGeom, shoeMat);
+      shoeR.position.set(0.14, -1.1, 0.07);
+      shoeR.castShadow = true;
+      shoeR.receiveShadow = true;
+      character.add(shoeR);
+
+      // 활 (갈색, 호 형태)
+      const bowCurve = new THREE.EllipseCurve(0, 0, 0.22, 0.28, 0.4, Math.PI - 0.4, false);
+      const points = bowCurve.getPoints(32);
+      const bowCurve3D = points.map(p => new THREE.Vector3(p.x, p.y, 0));
+      const bowGeom = new THREE.TubeGeometry(
+        new THREE.LineCurve3(bowCurve3D[0], bowCurve3D[bowCurve3D.length - 1]),
+        32,
+        0.03,
+        8
+      );
+      const bowMat = new THREE.MeshStandardMaterial({
+        color: 0x7d6b5a,
+        roughness: 0.5
+      });
+      const bow = new THREE.Mesh(bowGeom, bowMat);
+      bow.position.set(0.35, 0.05, -0.3);
+      bow.rotation.z = Math.PI / 2;
+      bow.castShadow = true;
+      character.add(bow);
+
+      // 활 현
+      const stringGeom = new THREE.BufferGeometry();
+      const stringPositions = new Float32Array([
+        0.35, 0.3, -0.3,
+        0.35, -0.2, -0.3
+      ]);
+      stringGeom.setAttribute('position', new THREE.BufferAttribute(stringPositions, 3));
+      const stringMat = new THREE.LineBasicMaterial({ color: 0xb5a089, linewidth: 1 });
+      const string = new THREE.Line(stringGeom, stringMat);
+      character.add(string);
+
+      // 화살 (등에 걸쳐짐)
+      const arrowShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.75, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0x6b5844,
+          roughness: 0.5
+        })
+      );
+      arrowShaft.position.set(-0.1, 0.35, -0.25);
+      arrowShaft.rotation.z = Math.PI / 5;
+      arrowShaft.castShadow = true;
+      character.add(arrowShaft);
+
+      // 화살 촉
+      const arrowHeadGeom = new THREE.ConeGeometry(0.03, 0.08, 8);
+      const arrowHeadMat = new THREE.MeshStandardMaterial({
+        color: 0x6b5844,
+        roughness: 0.5
+      });
+      const arrowHead = new THREE.Mesh(arrowHeadGeom, arrowHeadMat);
+      arrowHead.position.set(-0.1, 0.65, -0.55);
+      arrowHead.rotation.z = Math.PI / 5;
+      arrowHead.castShadow = true;
+      character.add(arrowHead);
+
+      const initialRotation = new THREE.Euler(0, 0, 0);
+      let isDragging = false;
+      let previousPointerX = 0;
+      let previousPointerY = 0;
+
+      function resize() {
+        const width = host.clientWidth;
+        const height = host.clientHeight;
+        camera.aspect = width / height;
+        camera.position.set(0.1, 0.25, 2.2);
+        camera.lookAt(0, 0.25, 0);
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+      }
+
+      renderer.domElement.addEventListener("pointerdown", (event) => {
+        isDragging = true;
+        previousPointerX = event.clientX;
+        previousPointerY = event.clientY;
+        renderer.domElement.setPointerCapture(event.pointerId);
+      });
+      renderer.domElement.addEventListener("pointermove", (event) => {
+        if (!isDragging) return;
+        character.rotation.y += (event.clientX - previousPointerX) * 0.008;
+        character.rotation.x += (event.clientY - previousPointerY) * 0.006;
+        previousPointerX = event.clientX;
+        previousPointerY = event.clientY;
+      });
+      function endDrag(event) {
+        isDragging = false;
+        if (renderer.domElement.hasPointerCapture(event.pointerId)) {
+          renderer.domElement.releasePointerCapture(event.pointerId);
+        }
+      }
+      renderer.domElement.addEventListener("pointerup", endDrag);
+      renderer.domElement.addEventListener("pointercancel", endDrag);
+      renderer.domElement.addEventListener("lostpointercapture", () => {
+        isDragging = false;
+      });
+      renderer.domElement.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z + event.deltaY * 0.004, 1.3, 5);
+        camera.lookAt(0, 0.25, 0);
+      }, { passive: false });
+      document.getElementById("reset-view").addEventListener("click", () => {
+        character.rotation.copy(initialRotation);
+        resize();
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      animate();
+    }).catch(() => {
+      errorScreen.classList.add("is-visible");
+    });
+  </script>
+</body>
+</html>

@@ -48,7 +48,7 @@
     <script>
       const stageHost = document.getElementById("stage-host");
       const savedStage = history.state?.stage;
-      let activeFrame = createStageFrame(isValidStage(savedStage) ? savedStage : "stage1");
+      let activeFrame = createStageFrame(isValidStage(savedStage) ? savedStage : "intro");
       activeFrame.classList.add("is-active");
       let pendingFrame = null;
       let pendingStage = null;
@@ -77,6 +77,11 @@
       function createStageFrame(stage) {
         const frame = document.createElement("iframe");
         frame.className = "stage-frame";
+        if (stage === "intro") {
+          frame.title = "화살 공방: 뚝딱뚝딱 만들기 인트로";
+          frame.src = "intro.html";
+          return frame;
+        }
         frame.title = `화살 공방: 뚝딱뚝딱 만들기 ${stage.slice(5)}단계`;
         frame.src = stage === "stage1" ? "stage1-bamboo-game.html" : `${stage}.html`;
         return frame;
@@ -93,7 +98,7 @@
         if (!message || typeof message !== "object") return;
 
         if (message.type === "stage-restart" && event.source === activeFrame.contentWindow) {
-          saveStage("stage1");
+          saveStage("intro");
           window.location.reload();
           return;
         }

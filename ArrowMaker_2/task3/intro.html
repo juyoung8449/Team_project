@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>화살 공방: 뚝딱뚝딱 만들기 - 인트로</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color: #202e4a;
+      background: #fff3dc;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      padding: clamp(20px, 5vw, 64px);
+      background:
+        radial-gradient(circle at 16% 26%, #fffaf0 0, transparent 37%),
+        radial-gradient(circle at 92% 95%, #ffdf9c 0, transparent 36%),
+        radial-gradient(#dfb16c55 1px, transparent 1px) 0 0 / 18px 18px,
+        #fff3dc;
+    }
+    main {
+      width: min(100%, 1080px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      align-items: center;
+      gap: clamp(28px, 6vw, 82px);
+    }
+    h1 {
+      margin: 0;
+      color: #24477d;
+      font-size: clamp(37px, 6vw, 75px);
+      font-weight: 800;
+      letter-spacing: -.085em;
+      line-height: 1.12;
+      word-break: keep-all;
+    }
+    h1 span {
+      display: block;
+      margin-top: 10px;
+      color: #9e401a;
+      font-size: .62em;
+      letter-spacing: -.075em;
+    }
+    .speech {
+      position: relative;
+      width: fit-content;
+      max-width: 100%;
+      margin: 32px 0 28px;
+      padding: 13px 19px;
+      border: 2px solid #e0c38f;
+      border-radius: 18px;
+      background: #fffcf4;
+      color: #2a3c59;
+      font-size: clamp(16px, 2.1vw, 22px);
+      font-weight: 700;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+    .speech::after {
+      position: absolute;
+      top: 20px;
+      right: -8px;
+      width: 12px;
+      height: 12px;
+      transform: rotate(-45deg);
+      border-right: 2px solid #e0c38f;
+      border-bottom: 2px solid #e0c38f;
+      background: inherit;
+      content: "";
+    }
+    .start {
+      min-height: 54px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      padding: 12px 24px;
+      border: 2px solid #234d92;
+      border-radius: 16px;
+      background: #2c5cb1;
+      box-shadow: 0 5px 0 #19396c;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .start:hover { background: #234d92; }
+    .start:active { transform: translateY(3px); box-shadow: 0 2px 0 #19396c; }
+    .start:focus-visible { outline: 3px solid #9e401a; outline-offset: 5px; }
+    .start span { font-size: 21px; line-height: 1; }
+    .character-stage {
+      position: relative;
+      isolation: isolate;
+      min-height: 350px;
+      height: min(73vh, 530px);
+      overflow: hidden;
+      border: 3px solid #e8b558;
+      border-radius: 48% 48% 30px 30px / 33% 33% 30px 30px;
+      background:
+        radial-gradient(circle at 62% 34%, #fff0a8, transparent 60%),
+        linear-gradient(150deg, #ffda73, #f6ba6a);
+      box-shadow: 0 12px 0 #efd6a3, 0 25px 50px #98692627;
+    }
+    .character-stage::before {
+      position: absolute;
+      inset: 11px;
+      border: 2px dashed #fff4c3;
+      border-radius: inherit;
+      content: "";
+    }
+    .spark {
+      position: absolute;
+      color: #fff6c8;
+      font-size: clamp(22px, 4vw, 46px);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .spark.one { top: 27%; left: 13%; }
+    .spark.two { top: 18%; right: 15%; font-size: 23px; }
+    .spark.three { top: 57%; right: 11%; font-size: 32px; color: #a44626; opacity: .55; }
+    #intro-char { position: absolute; inset: 0; }
+    #intro-char canvas { display: block; width: 100%; height: 100%; }
+    .char-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      color: #365b93;
+      font: 90px Georgia, serif;
+    }
+    .char-fallback[hidden] { display: none; }
+
+    @media (max-width: 700px) and (orientation: portrait) {
+      body { padding: 18px 20px 27px; }
+      main {
+        max-width: 460px;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 15px;
+        text-align: center;
+      }
+      .copy { display: contents; }
+      h1 { grid-row: 1; font-size: clamp(33px, 9.2vw, 42px); }
+      h1 span { margin-top: 5px; }
+      .character-stage {
+        grid-row: 2;
+        width: 100%;
+        min-height: 180px;
+        height: clamp(185px, 41svh, 330px);
+        box-shadow: 0 7px 0 #efd6a3;
+      }
+      .speech { grid-row: 3; margin: 4px 0 0; padding: 8px 15px; }
+      .speech::after {
+        top: -8px;
+        right: calc(50% - 6px);
+        transform: rotate(-135deg);
+      }
+      .start { grid-row: 4; justify-self: stretch; }
+    }
+    @media (orientation: landscape) and (max-height: 440px) {
+      body { padding: 14px 26px; }
+      h1 { font-size: clamp(30px, 7vh, 45px); }
+      .character-stage { min-height: 0; height: 84vh; }
+      .speech { margin: 16px 0; padding: 8px 13px; }
+      .start { min-height: 44px; padding: 7px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="copy">
+      <h1>화살 공방: <span>뚝딱뚝딱 만들기</span></h1>
+      <p class="speech">안녕! 나랑 화살 만들러 갈래?</p>
+      <a class="start" href="stage1-bamboo-game.html">
+        만들러 가기 <span aria-hidden="true">➜</span>
+      </a>
+    </div>
+    <div class="character-stage" role="img" aria-label="파란 옷과 깃털 모자를 쓴 화살 공방 캐릭터">
+      <span class="spark one" aria-hidden="true">✦</span>
+      <span class="spark two" aria-hidden="true">✦</span>
+      <span class="spark three" aria-hidden="true">✧</span>
+      <div id="intro-char"></div>
+      <span class="char-fallback" aria-hidden="true" hidden>矢</span>
+    </div>
+  </main>
+  <script src="../additionalAssets/char.js"></script>
+  <script defer src="assets/intro-char.js"></script>
+  <script>
+    document.querySelector(".start").addEventListener("click", (event) => {
+      if (window.parent === window || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.parent.postMessage({ type: "stage-navigation", stage: "stage1" }, "*");
+    });
+  </script>
+</body>
+</html>
