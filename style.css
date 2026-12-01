@@ -527,3 +527,13 @@ dialog .primary-button { font-size: 33px; }
   .intro-card > p:not(.eyebrow) { font-size: 28px; }
   dialog { width: 580px; max-height: calc(100dvh / var(--landscape-scale, 1) - 32px); }
 }
+.stage-panel.bending #bending-controls {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: max(20px, env(safe-area-inset-left));
+  width: min(520px, calc(100vw - 40px));
+  margin: 0;
+}
+.stage-panel.bending .heat-info { margin: 0; }
