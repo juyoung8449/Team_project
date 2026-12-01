@@ -498,6 +498,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
@@ -623,6 +624,7 @@
         "use strict";
 
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "awl-twist": 0.32, "glue-dab": 0.37, "nock-seat": 0.45 });
         const instruction = document.getElementById("instruction");
         const progressValue = document.getElementById("progress-value");
         const progressFill = document.getElementById("progress-fill");
@@ -1232,6 +1234,7 @@
         }
 
         function positionShaftForDrilling() {
+          playSfx("nock-seat");
           bamboo.position.set(0, drillStartY, jig.position.z);
           bamboo.quaternion.copy(verticalQuaternion);
           phase = "drilling";
@@ -1258,6 +1261,7 @@
         }
 
         function finishNockDip(returnToOrigin = true) {
+          playSfx("glue-dab");
           nockGlue.visible = true;
           nockDipped = true;
           if (returnToOrigin) nockGroup.position.copy(nockOrigin);
@@ -1273,6 +1277,7 @@
         }
 
         function attachNock() {
+          playSfx("nock-seat");
           getNockAttachmentPosition(nockGroup.position);
           nockGroup.quaternion.copy(bodyAxis);
           hole.visible = false;
@@ -1343,6 +1348,7 @@
                 twistTravel = 0;
               }
               twistTravel += Math.abs(deltaX);
+              playSfx("awl-twist", 190);
               // A reversal completes each tenth of the hole.
               const strokeProgress = Math.min(twistTravel / 80, 0.9);
               drillProgress = Math.min((twistReversals + strokeProgress) / 10, 1);
@@ -1529,6 +1535,7 @@
               positionShaftForDrilling();
             } else if (phase === "drilling") {
               drillProgress = Math.min(1, drillProgress + delta / 2);
+              playSfx("awl-twist", 190);
               bamboo.position.y = drillStartY - drillTravel * drillProgress;
               drillTwistQuaternion.setFromAxisAngle(up, Math.sin(drillProgress * Math.PI * 10) * 0.6);
               bamboo.quaternion.copy(verticalQuaternion).premultiply(drillTwistQuaternion);

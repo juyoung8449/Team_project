@@ -271,6 +271,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
@@ -337,6 +338,7 @@
       (() => {
         "use strict";
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "feather-pull": 0.30 });
         const instruction = document.getElementById("instruction");
         const progressValue = document.getElementById("progress-value");
         const progressFill = document.getElementById("progress-fill");
@@ -768,6 +770,7 @@
         }
 
         function setSeparationProgress(amount) {
+          if (amount > separationProgress) playSfx("feather-pull", 270);
           separationProgress = amount;
           for (const { group } of vaneGroups) {
             group.position.y = separationDistance * amount;

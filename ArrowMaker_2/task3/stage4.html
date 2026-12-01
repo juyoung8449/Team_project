@@ -573,6 +573,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
@@ -668,6 +669,7 @@
         "use strict";
 
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "ink-brush": 0.31 });
         const instruction = document.getElementById("instruction");
         const paintCountLabel = document.getElementById("paint-count");
         const progressFill = document.getElementById("progress-fill");
@@ -1025,6 +1027,7 @@
           for (let offset = -1; offset <= 1; offset += 1) {
             const index = (center + offset + paintSegmentCount) % paintSegmentCount;
             if (!area.segments[index].visible) {
+              playSfx("ink-brush", 210);
               area.segments[index].visible = true;
               area.painted += 1;
             }

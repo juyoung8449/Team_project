@@ -518,6 +518,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
@@ -608,6 +609,7 @@
         "use strict";
 
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "glue-dab": 0.41 });
         const instruction = document.getElementById("instruction");
         const paintCountLabel = document.getElementById("paint-count");
         const progressFill = document.getElementById("progress-fill");
@@ -959,6 +961,7 @@
         function applyGlue(index) {
           if (phase !== "playing" || index === null || coatingBands[index].visible) return;
           coatingBands[index].visible = true;
+          playSfx("glue-dab");
           coatedEnds[index].visible = true;
           splashGlue(index);
           paintCount += 1;

@@ -277,6 +277,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
@@ -355,6 +356,7 @@
       (() => {
         "use strict";
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "nock-seat": 0.37, "arrowhead-tap": 0.48 });
         const instruction = document.getElementById("instruction");
         const progressValue = document.getElementById("progress-value");
         const progressFill = document.getElementById("progress-fill");
@@ -663,6 +665,7 @@
         }
 
         function seatArrowHead() {
+          playSfx("nock-seat");
           isDraggingHead = false;
           arrowHead.position.set(0, droppedHeadPosition, 0);
           tipEnd.visible = false;
@@ -671,6 +674,7 @@
         }
 
         function tapArrowHead() {
+          playSfx("arrowhead-tap");
           hitCount += 1;
           arrowHead.position.y = Math.min(
             droppedHeadPosition + hitStep * hitCount,

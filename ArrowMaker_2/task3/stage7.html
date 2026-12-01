@@ -439,6 +439,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-camera-transition.js"></script>
 </head>
 <body>
@@ -518,6 +519,7 @@
         "use strict";
 
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "sinew-wrap": 0.38 });
         const instruction = document.getElementById("instruction");
         const completionScreen = document.getElementById("complete-screen");
         const toast = document.getElementById("toast");
@@ -802,6 +804,7 @@
 
         function beginWrapping(index) {
           phase = "wrapping";
+          playSfx("sinew-wrap");
           looseThreads[index].visible = false;
           wrapGroups[index].visible = true;
           wrapGroups[index].scale.setScalar(0.01);

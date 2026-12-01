@@ -276,6 +276,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-sfx.js"></script>
   <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
@@ -352,6 +353,7 @@
       (() => {
         "use strict";
         const host = document.getElementById("scene");
+        const playSfx = window.createStageSfx({ "nock-scrape": 0.33 });
         const instruction = document.getElementById("instruction");
         const progressValue = document.getElementById("progress-value");
         const progressFill = document.getElementById("progress-fill");
@@ -673,6 +675,7 @@
             if (inside && wasInsideGuide) {
               const distance = Math.hypot(event.clientX - lastCarveX, event.clientY - lastCarveY);
               carveProgress = Math.min(1, carveProgress + distance / 260);
+              if (distance > 0) playSfx("nock-scrape", 205);
               setCarveProgress(carveProgress);
               updateProgress();
               if (carveProgress >= 1) finishCarving();
@@ -730,6 +733,7 @@
               updateProgress();
             } else if (phase === "carving") {
               carveProgress = Math.min(1, carveProgress + delta / 1.65);
+              playSfx("nock-scrape", 205);
               setCarveProgress(carveProgress);
               updateProgress();
               if (carveProgress === 1) finishCarving();
