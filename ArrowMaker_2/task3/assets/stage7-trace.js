@@ -44,6 +44,7 @@ function createTraceGame({ onComplete, onMistake }) {
   let progress = 0;
   let mistakes = 0;
   let lastActivity = 0;
+  let lastInput = 0;
   let sweepStart = null;
   let autoStart = null;
   let finishTimer = 0;
@@ -84,7 +85,7 @@ function createTraceGame({ onComplete, onMistake }) {
     releasePointer();
     setProgress(0);
     mistakes += 1;
-    help.hidden = mistakes < 2;
+    if (mistakes >= 2) help.hidden = false;
     startMarker.removeAttribute("hidden");
     clearError();
     void frame.getBoundingClientRect();
@@ -170,13 +171,15 @@ function createTraceGame({ onComplete, onMistake }) {
   }
 
   function noteActivity() {
-    if (active) lastActivity = performance.now();
+    if (!active) return;
+    lastInput = lastActivity = performance.now();
   }
 
   window.addEventListener("pointermove", noteActivity, { passive: true });
   window.addEventListener("pointerdown", noteActivity, { passive: true });
   window.addEventListener("pointerup", noteActivity, { passive: true });
   window.addEventListener("keydown", noteActivity);
+  window.addEventListener("wheel", noteActivity, { passive: true });
   window.addEventListener("resize", () => {
     if (active) startHit.setAttribute("r", getTolerance());
   });
@@ -223,7 +226,7 @@ function createTraceGame({ onComplete, onMistake }) {
   });
 
   help.addEventListener("click", () => {
-    if (!active || !ready || mistakes < 2 || autoStart !== null) return;
+    if (!active || !ready || help.hidden || autoStart !== null) return;
     releasePointer();
     clearError();
     hideSweep();
@@ -277,6 +280,7 @@ function createTraceGame({ onComplete, onMistake }) {
         hideSweep();
         if (!ready) {
           ready = true;
+          lastInput = now;
           startMarker.removeAttribute("hidden");
         }
         lastActivity = now;
@@ -284,6 +288,7 @@ function createTraceGame({ onComplete, onMistake }) {
     } else if (ready && now - lastActivity >= 2000) {
       startSweep(now);
     }
+    if (ready && now - lastInput >= 6000) help.hidden = false;
   }
 
   return {
