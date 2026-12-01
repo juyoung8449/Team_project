@@ -1268,6 +1268,7 @@
             return;
           }
           failedAttempts += 1;
+          const helpWasVisible = !cutHelp.hidden;
           timingTarget.classList.remove("is-shaking");
           void timingTarget.getBoundingClientRect();
           timingTarget.classList.add("is-shaking");
@@ -1275,7 +1276,7 @@
           instruction.textContent = cutHelp.hidden
             ? "아쉬워요. 실선이 점선 사이에 들어오면 다시 눌러주세요."
             : "다시 시도하거나 도움받기로 재단할 수 있어요.";
-          positionTimingGame();
+          if (!helpWasVisible) positionTimingGame();
         });
 
         cutHelp.addEventListener("click", startCut);

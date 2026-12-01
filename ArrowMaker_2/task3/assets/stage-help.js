@@ -89,9 +89,7 @@ window.createStageHelp = function ({
         advance(delta);
         return;
       }
-      if (!currentTask) return;
-      if (failures >= 2 || now - lastInput >= 6000) button.hidden = false;
-      if (button.hidden) return;
+      if (!currentTask || !button.hidden || (failures < 2 && now - lastInput < 10000)) return;
 
       camera.updateMatrixWorld(true);
       anchor.getWorldPosition(point).project(camera);
@@ -104,6 +102,7 @@ window.createStageHelp = function ({
         : rect.top + rect.height * verticalPosition;
       button.style.left = `${Math.max(54, Math.min(innerWidth - 54, x))}px`;
       button.style.top = `${Math.max(42, Math.min(innerHeight - 16, y))}px`;
+      button.hidden = false;
     }
   };
 };
