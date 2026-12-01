@@ -1,3 +1,30 @@
+.stage-help {
+  position: fixed;
+  z-index: 12;
+  transform: translate(-50%, -100%);
+  padding: 8px 15px;
+  border: 1px solid #d7ad6c;
+  border-radius: 999px;
+  background: #19231e;
+  color: #f2ead8;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-help:is(:hover, :focus-visible) {
+  background: #354437;
+}
+
+.is-stage-help-running :is(
+  #interaction-guide, #straightening-guide, #sanding-guides, #rotation-hint,
+  #glue-guide, #action-guide, #positioning-guide, #drilling-guide, #nock-guide,
+  #click-guide, #drag-guide, #drag-guides
+) {
+  visibility: hidden;
+}
+
 .stage-controls {
   position: relative;
   flex: 0 0 auto;

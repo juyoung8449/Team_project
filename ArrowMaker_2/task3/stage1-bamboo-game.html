@@ -240,7 +240,7 @@
       transition: opacity .22s ease;
     }
 
-    #interaction-guide.is-hidden { opacity: 0; }
+    #interaction-guide.is-hidden { visibility: hidden; opacity: 0; }
 
     #straightening-guide {
       position: absolute;
@@ -253,7 +253,7 @@
       transition: opacity .22s ease;
     }
 
-    #straightening-guide.is-hidden { opacity: 0; }
+    #straightening-guide.is-hidden { visibility: hidden; opacity: 0; }
 
     .straightening-target {
       opacity: 1;
@@ -668,6 +668,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="3D 대나무 공방 장면"></div>
@@ -1791,6 +1792,7 @@
 
       function beginHeating() {
         phase = "heating";
+        updateInteractionGuide();
         heatProgress = 0;
         lastProgressValue = -1;
         isBambooRoasting = true;
@@ -2163,6 +2165,25 @@
         }
       }
 
+      const stageHelp = window.createStageHelp({
+        canvas: renderer.domElement,
+        camera,
+        anchor: bamboo,
+        point: new THREE.Vector3(),
+        task: () => phase === "idle" || phase === "heating" ? "heating"
+        : phase === "pressing" && !isAssetTransitionActive && !isHamActionActive ? phase : null,
+        progress: () => phase + ":" + straighteningStarted.filter(Boolean).length,
+        advance() {
+          if (phase === "idle" || (phase === "heating" && !bambooInTube)) {
+            snapBambooToTube();
+            beginHeating();
+          } else if (phase === "pressing" && !isAssetTransitionActive && !isHamActionActive) {
+            const next = straighteningStarted.indexOf(false);
+            if (next !== -1) registerStraighteningDoubleClick(next);
+          }
+        }
+      });
+
       function animate() {
         requestAnimationFrame(animate);
         const delta = Math.min(clock.getDelta(), 0.05);
@@ -2177,7 +2198,7 @@
         fireLight.intensity = 25 + Math.sin(animationClock * 11) * 3.5;
         heatRingMaterial.opacity = 0.19 + (Math.sin(animationClock * 2.4) + 1) * 0.035;
 
-        if (phase === "heating" && isDragging && isBambooRoasting) {
+        if (phase === "heating" && (isDragging || stageHelp.running) && isBambooRoasting) {
           heatProgress = Math.min(1, heatProgress + delta / 4.5);
           bambooOrbitClock += delta;
           applyBambooOrbit(bambooOrbitClock * Math.PI * 2 * BAMBOO_ORBIT_FREQUENCY_HZ);
@@ -2221,6 +2242,7 @@
 
         updateStraighteningGuide();
         updateFireMarker();
+        stageHelp.update(phase === "complete", phase === "aligning");
         renderer.render(scene, camera);
       }
 

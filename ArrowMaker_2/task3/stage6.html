@@ -518,6 +518,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="대나무에 민어부레풀을 바르는 3D 작업대"></div>
@@ -1052,6 +1053,23 @@
         window.addEventListener("resize", resize);
         resize();
         updateProgress();
+        let helpGlueClock = 0;
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: bamboo,
+          point: new THREE.Vector3(),
+          task: () => phase === "playing" ? phase : null,
+          progress: () => paintCount,
+          advance(delta) {
+            helpGlueClock += delta;
+            if (helpGlueClock < 0.55) return;
+            helpGlueClock = 0;
+            const index = coatingBands.findIndex((band) => !band.visible);
+            if (index !== -1) applyGlue(index);
+          }
+        });
+
         renderer.setAnimationLoop(() => {
           const now = performance.now();
           if (phase === "intro") {
@@ -1065,6 +1083,7 @@
             nextDripTime = now + 180;
           }
           updateGlueGuide();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
       })();

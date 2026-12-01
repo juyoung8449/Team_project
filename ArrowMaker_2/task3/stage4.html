@@ -479,6 +479,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="대나무 좌우에 먹금을 칠하는 3D 작업대"></div>
@@ -1012,6 +1013,31 @@
         window.addEventListener("resize", resize);
         resize();
         updateProgress();
+        let helpPaintClock = 0;
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: bamboo,
+          point: new THREE.Vector3(),
+          task: () => phase === "playing" ? phase : null,
+          progress: () => paintAreas.reduce((sum, area) => sum + area.painted, 0),
+          advance(delta) {
+            if (phase !== "playing") return;
+            helpPaintClock += delta;
+            if (helpPaintClock < 0.055) return;
+            helpPaintClock = 0;
+            const area = paintAreas[currentSide];
+            const next = area.segments.findIndex((segment) => !segment.visible);
+            if (next !== -1) {
+              bamboo.rotation.x = -next * segmentAngle;
+              area.segments[next].visible = true;
+              area.painted += 1;
+            }
+            if (area.painted === paintSegmentCount) finishPaintArea();
+            else updateProgress();
+          }
+        });
+
         renderer.setAnimationLoop((timestamp) => {
           if (phase === "intro") {
             const progress = THREE.MathUtils.clamp((timestamp - introStartedAt) / 1400, 0, 1);
@@ -1038,6 +1064,7 @@
           guideBandMaterial.opacity = 0.12 + 0.16 * pulse;
           guideMaterial.opacity = 0.58 + 0.42 * pulse;
           updateRotationHint();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
       })();

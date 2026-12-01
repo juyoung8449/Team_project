@@ -498,6 +498,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="송곳으로 화살대에 구멍을 내고 오늬를 붙이는 3D 작업대"></div>
@@ -1193,6 +1194,17 @@
           toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2400);
         }
 
+        function positionShaftForDrilling() {
+          bamboo.position.set(0, drillStartY, jig.position.z);
+          bamboo.quaternion.copy(verticalQuaternion);
+          phase = "drilling";
+          drillProgress = 0;
+          twistReversals = 0;
+          twistTravel = 0;
+          instruction.textContent = "화살대를 좌우로 드래그해 돌리면서 송곳에 끼워주세요.";
+          updateProgress();
+        }
+
         function beginAlignment() {
           if (phase !== "drilling") return;
           phase = "aligning";
@@ -1324,14 +1336,7 @@
 
             if (phase === "positionShaft" && hitsShaft()) {
             // 클릭 즉시 송곳 위(0, drillStartY, jig.position.z)로 이동하고 90도 회전
-            bamboo.position.set(0, drillStartY, jig.position.z);
-            bamboo.quaternion.copy(verticalQuaternion);
-            phase = "drilling";
-            drillProgress = 0;
-            twistReversals = 0;
-            twistTravel = 0;
-            instruction.textContent = "화살대를 좌우로 드래그해 돌리면서 송곳에 끼워주세요.";
-            updateProgress();
+            positionShaftForDrilling();
             renderer.domElement.style.cursor = "grab";
             event.preventDefault();
             return;
@@ -1366,14 +1371,7 @@
           if (kind === "shaftPosition") {
             // 위치 판정을 완화: isPositionedCorrectly 함수 사용
             if (isPositionedCorrectly()) {
-              bamboo.position.set(0, drillStartY, jig.position.z);
-              bamboo.quaternion.copy(verticalQuaternion);
-              phase = "drilling";
-              drillProgress = 0;
-              twistReversals = 0;
-              twistTravel = 0;
-              instruction.textContent = "화살대를 좌우로 드래그해 돌리면서 송곳에 끼워주세요.";
-              updateProgress();
+              positionShaftForDrilling();
             } else {
               bamboo.position.copy(shaftOrigin);
             }
@@ -1414,6 +1412,40 @@
         resize();
         updateProgress();
         
+        const helpNockTarget = new THREE.Vector3();
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: bamboo,
+          point: new THREE.Vector3(),
+          task: () => ["positionShaft", "drilling", "dipNock", "attachNock"].includes(phase) ? phase : null,
+          progress: () => drillProgress,
+          advance(delta) {
+            if (phase === "positionShaft") {
+              positionShaftForDrilling();
+            } else if (phase === "drilling") {
+              drillProgress = Math.min(1, drillProgress + delta / 2);
+              bamboo.position.y = drillStartY - drillTravel * drillProgress;
+              drillTwistQuaternion.setFromAxisAngle(up, Math.sin(drillProgress * Math.PI * 10) * 0.6);
+              bamboo.quaternion.copy(verticalQuaternion).premultiply(drillTwistQuaternion);
+              updateProgress();
+              if (drillProgress === 1) beginAlignment();
+            } else if (phase === "dipNock" || phase === "attachNock") {
+              if (phase === "dipNock") glueLiquid.getWorldPosition(helpNockTarget);
+              else holeTarget.getWorldPosition(helpNockTarget);
+              const distance = nockGroup.position.distanceTo(helpNockTarget);
+              const travel = delta * 4;
+              if (distance > travel) {
+                nockGroup.position.lerp(helpNockTarget, travel / distance);
+              } else if (phase === "dipNock") {
+                finishNockDip();
+              } else {
+                attachNock();
+              }
+            }
+          }
+        });
+
         renderer.setAnimationLoop(() => {
           const delta = Math.min(clock.getDelta(), 0.05);
           if (phase === "aligning") {
@@ -1433,6 +1465,7 @@
           }
           updateShaftGuides();
           updateNockGuide();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });      })();
       announceStageReady();

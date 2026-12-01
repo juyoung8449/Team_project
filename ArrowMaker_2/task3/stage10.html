@@ -269,6 +269,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="화살촉을 끼우는 3D 작업대"></div>
@@ -632,6 +633,27 @@
           updateProgress();
         }
 
+        function seatArrowHead() {
+          isDraggingHead = false;
+          arrowHead.position.set(0, droppedHeadPosition, 0);
+          tipEnd.visible = false;
+          phase = "tap-ready";
+          updateProgress();
+        }
+
+        function tapArrowHead() {
+          hitCount += 1;
+          arrowHead.position.y = Math.min(
+            droppedHeadPosition + hitStep * hitCount,
+            fittedHeadPosition
+          );
+          if (hitCount >= requiredHits) {
+            phase = "complete";
+            completionScreen.classList.add("is-visible");
+          }
+          updateProgress();
+        }
+
         function finishHeadDrop(event, cancelled) {
           if (!isDraggingHead) return;
           isDraggingHead = false;
@@ -639,9 +661,7 @@
             renderer.domElement.releasePointerCapture(event.pointerId);
           }
           if (!cancelled && arrowHead.position.y >= droppedHeadPosition - 0.08) {
-            arrowHead.position.set(0, droppedHeadPosition, 0);
-            tipEnd.visible = false;
-            phase = "tap-ready";
+            seatArrowHead();
           } else {
             arrowHead.position.set(0, initialHeadPosition, 0);
             tipEnd.visible = true;
@@ -700,16 +720,7 @@
           }
           if (phase === "tap-ready" && intersectPointerTargets([arrowHead]).length > 0) {
             showIronParticles(event.clientX, event.clientY);
-            hitCount += 1;
-            arrowHead.position.y = Math.min(
-              droppedHeadPosition + hitStep * hitCount,
-              fittedHeadPosition
-            );
-            if (hitCount >= requiredHits) {
-              phase = "complete";
-              completionScreen.classList.add("is-visible");
-            }
-            updateProgress();
+            tapArrowHead();
             event.preventDefault();
           }
         });
@@ -755,6 +766,32 @@
         camera.lookAt(cameraTarget);
         resize();
         updateProgress();
+        let helpTapClock = 0;
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: arrow,
+          point: new THREE.Vector3(),
+          task: () => phase === "head-dragging" ? "head-ready"
+          : ["laid", "head-ready", "tap-ready"].includes(phase) ? phase : null,
+          progress: () => hitCount,
+          advance(delta) {
+            if (phase === "laid") {
+              phase = "turning";
+              animationStartedAt = performance.now();
+              updateProgress();
+            } else if (phase === "head-ready" || phase === "head-dragging") {
+              arrowHead.position.y = Math.min(droppedHeadPosition, arrowHead.position.y + delta * 1.4);
+              if (arrowHead.position.y === droppedHeadPosition) seatArrowHead();
+            } else if (phase === "tap-ready") {
+              helpTapClock += delta;
+              if (helpTapClock < 0.23) return;
+              helpTapClock = 0;
+              tapArrowHead();
+            }
+          }
+        });
+
         renderer.setAnimationLoop(() => {
           if (phase === "turning") {
             const amount = Math.min((window.performance.now() - animationStartedAt) / 1050, 1);
@@ -765,6 +802,7 @@
             if (amount >= 1) finishZoom();
           }
           updateInteractionGuide();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
       })();

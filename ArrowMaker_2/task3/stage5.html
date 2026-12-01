@@ -432,6 +432,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="대나무 양끝을 둥글게 다듬는 3D 작업대"></div>
@@ -831,7 +832,26 @@
         window.addEventListener("resize", resize);
         resize();
         updateProgress();
-        renderer.setAnimationLoop(() => renderer.render(scene, camera));
+        let helpRoundClock = 0;
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: bamboo,
+          point: new THREE.Vector3(),
+          task: () => phase === "playing" ? phase : null,
+          progress: () => roundCount,
+          advance(delta) {
+            helpRoundClock += delta;
+            if (helpRoundClock < 0.55) return;
+            helpRoundClock = 0;
+            roundBamboo(roundMarkers.find((marker) => !marker.userData.rounded));
+          }
+        });
+
+        renderer.setAnimationLoop(() => {
+          stageHelp.update(phase === "complete");
+          renderer.render(scene, camera);
+        });
       })();
       announceStageReady();
     }).catch((error) => {

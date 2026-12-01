@@ -255,6 +255,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="깃털을 화살대에 붙이는 3D 작업대"></div>
@@ -683,6 +684,27 @@
         } else {
           transitionTimeout = window.setTimeout(finishTransition, 1250);
         }
+        const helpFeatherTarget = new THREE.Vector3();
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: arrow,
+          point: new THREE.Vector3(),
+          task: () => phase === "ready" || phase === "dragging" ? "attaching" : null,
+          progress: () => attachedCount,
+          advance(delta) {
+            const feather = feathers.find((item) => !item.attached);
+            if (!feather) return;
+            helpFeatherTarget.copy(getTargetLocalPosition(feather.side));
+            arrow.localToWorld(helpFeatherTarget);
+            const position = feather.group.position;
+            const distance = position.distanceTo(helpFeatherTarget);
+            const step = delta * 2.5;
+            if (distance <= step) attachFeather(feather);
+            else position.lerp(helpFeatherTarget, step / distance);
+          }
+        });
+
         renderer.setAnimationLoop(() => {
           if (phase === "transition") {
             const amount = Math.min((window.performance.now() - transitionStartedAt) / 1200, 1);
@@ -692,6 +714,7 @@
             if (amount >= 1) finishTransition();
           }
           updateDragGuides();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
       })();

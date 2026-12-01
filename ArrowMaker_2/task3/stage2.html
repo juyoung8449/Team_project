@@ -481,6 +481,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="마디를 다듬는 3D 작업대"></div>
@@ -1205,6 +1206,7 @@
         }
 
         function resetStage() {
+          helpDirection = 0;
           phase = "playing";
           cleanedSpotCount = 0;
           sandingGuidesVisible = true;
@@ -1296,6 +1298,34 @@
           }
         });
 
+        let helpDirection = 0;
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: bamboo,
+          point: new THREE.Vector3(),
+          task: () => phase === "playing" ? phase : null,
+          progress: () => sandingDetails.reduce((sum, spot) => sum + spot.userData.sandingPasses, 0),
+          advance(delta) {
+            const left = bamboo.position.x - bambooLength / 2 - 0.3;
+            const right = bamboo.position.x + bambooLength / 2 + 0.3;
+            if (helpDirection === 0) {
+              helpDirection = 1;
+              sapoTarget.x = left;
+              sapoTarget.y = bamboo.position.y;
+              sapoTarget.z = bamboo.position.z;
+              hasSapoBeenDragged = true;
+              for (const spot of sandingDetails) spot.userData.lastSandingSide = -1;
+            }
+            const previousX = sapoTarget.x;
+            sapoTarget.x = THREE.MathUtils.clamp(previousX + helpDirection * delta * 3.8, left, right);
+            registerSandingCrossings(previousX, sapoTarget.x);
+            if (sapoTarget.x === right || sapoTarget.x === left) {
+              helpDirection *= -1;
+            }
+          }
+        });
+
         function animate() {
           requestAnimationFrame(animate);
           const delta = Math.min(clock.getDelta(), 0.05);
@@ -1311,6 +1341,7 @@
           }
           if (sandingGuidesVisible) updateSandingGuides();
           updateBambooDust(delta);
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         }
 

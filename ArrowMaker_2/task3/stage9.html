@@ -268,6 +268,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="오늬를 깎아 활시위가 걸릴 홈을 만드는 3D 작업대"></div>
@@ -689,6 +690,27 @@
         window.addEventListener("resize", resize);
         resize();
         updateProgress();
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: arrow,
+          point: new THREE.Vector3(),
+          task: () => phase === "laid" || phase === "carving" ? phase : null,
+          progress: () => carveProgress,
+          advance(delta) {
+            if (phase === "laid") {
+              phase = "turning";
+              animationStartedAt = performance.now();
+              updateProgress();
+            } else if (phase === "carving") {
+              carveProgress = Math.min(1, carveProgress + delta / 1.65);
+              setCarveProgress(carveProgress);
+              updateProgress();
+              if (carveProgress === 1) finishCarving();
+            }
+          }
+        });
+
         renderer.setAnimationLoop(() => {
           if (phase === "turning") {
             const amount = Math.min((window.performance.now() - animationStartedAt) / 1100, 1);
@@ -702,6 +724,7 @@
           }
           camera.lookAt(cameraTarget);
           updateInteractionGuide();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
       })();

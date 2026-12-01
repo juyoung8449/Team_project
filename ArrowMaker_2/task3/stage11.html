@@ -263,6 +263,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-help.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="뒤쪽 화살과 앞쪽 깃털의 깃대를 분리하는 3D 작업대"></div>
@@ -862,6 +863,25 @@
         window.addEventListener("resize", resize);
         resize();
         updateProgress();
+        const stageHelp = window.createStageHelp({
+          canvas: renderer.domElement,
+          camera,
+          anchor: arrow,
+          point: new THREE.Vector3(),
+          task: () => phase === "dragging" ? "pull-ready"
+          : phase === "ready" || phase === "pull-ready" ? phase : null,
+          progress: () => separationProgress,
+          advance(delta) {
+            if (phase === "ready") beginFocus();
+            else if (phase === "pull-ready" || phase === "dragging") {
+              separationProgress = Math.min(1, separationProgress + delta / 1.15);
+              for (const { group } of vaneGroups) group.position.y = separationProgress * separationDistance;
+              if (separationProgress === 1) completeSeparation();
+              else updateProgress();
+            }
+          }
+        });
+
         renderer.setAnimationLoop(() => {
           if (phase === "moving") {
             const amount = Math.min((window.performance.now() - animationStartedAt) / 720, 1);
@@ -904,6 +924,7 @@
             }
           }
           updateInteractionGuide();
+          stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
       })();
