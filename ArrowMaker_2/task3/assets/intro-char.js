@@ -1,9 +1,25 @@
 import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
-  const host = document.getElementById("intro-char");
+  const host = document.getElementById("intro-arrow");
   const scene = new THREE.Scene();
-  const { group } = createChar(THREE);
-  group.rotation.y = -0.14;
+  const {
+    arrow, shaftRadius, arrowScale, featherScale, targetY, arrowFeatherOrientation, createFeather
+  } = createFletchingArrow(THREE);
+  for (const side of [-1, 1]) {
+    const feather = createFeather(side);
+    feather.position.set(0, targetY, -side * shaftRadius);
+    feather.quaternion.copy(arrowFeatherOrientation);
+    feather.scale.setScalar(featherScale / arrowScale);
+    arrow.add(feather);
+  }
+  arrow.scale.setScalar(arrowScale);
+  const group = new THREE.Group();
+  const spin = new THREE.Group();
+  arrow.position.sub(new THREE.Box3().setFromObject(arrow, true).getCenter(new THREE.Vector3()));
+  spin.add(arrow);
+  group.add(spin);
+  group.rotation.z = -0.85;
   scene.add(group);
+  const displaySize = new THREE.Box3().setFromObject(group, true).getSize(new THREE.Vector3());
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 60);
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -31,9 +47,9 @@ import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(
     const height = Math.max(1, host.clientHeight);
     camera.aspect = width / height;
     const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const distance = Math.max(1.82, 1.37 / camera.aspect) / halfView;
-    camera.position.set(0.18, 3.55, distance);
-    camera.lookAt(0, 3.53, 0);
+    const distance = Math.max(displaySize.y / 0.67, displaySize.x / (camera.aspect * 0.78)) / (2 * halfView);
+    camera.position.set(0, 0, distance);
+    camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     render();
@@ -43,12 +59,12 @@ import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(
   function updateMotion() {
     if (reducedMotion.matches) {
       renderer.setAnimationLoop(null);
-      group.rotation.y = -0.14;
+      spin.rotation.y = 0.25;
       render();
       return;
     }
     renderer.setAnimationLoop((timestamp) => {
-      group.rotation.y = -0.14 + Math.sin(timestamp / 1450) * 0.09;
+      spin.rotation.y = 0.25 + Math.sin(timestamp / 1850) * 0.36;
       render();
     });
   }
@@ -58,6 +74,6 @@ import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(
   updateMotion();
   reducedMotion.addEventListener("change", updateMotion);
 }).catch((error) => {
-  console.error("Unable to load the workshop character.", error);
-  document.querySelector(".char-fallback").hidden = false;
+  console.error("Unable to load the finished arrow.", error);
+  document.querySelector(".arrow-fallback").hidden = false;
 });

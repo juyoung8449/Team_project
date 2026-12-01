@@ -7,8 +7,8 @@
   <style>
     * { box-sizing: border-box; }
     :root {
-      color: #202e4a;
-      background: #fff3dc;
+      color: #f2ead8;
+      background: #17211e;
       font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     }
     body {
@@ -19,10 +19,10 @@
       margin: 0;
       padding: clamp(20px, 5vw, 64px);
       background:
-        radial-gradient(circle at 16% 26%, #fffaf0 0, transparent 37%),
-        radial-gradient(circle at 92% 95%, #ffdf9c 0, transparent 36%),
-        radial-gradient(#dfb16c55 1px, transparent 1px) 0 0 / 18px 18px,
-        #fff3dc;
+        radial-gradient(circle at 18% 25%, #304942, transparent 48%),
+        radial-gradient(circle at 90% 88%, #283d35, transparent 43%),
+        radial-gradient(#c7d5bd2b 1px, transparent 1px) 0 0 / 18px 18px,
+        #17211e;
     }
     main {
       width: min(100%, 1080px);
@@ -33,7 +33,7 @@
     }
     h1 {
       margin: 0;
-      color: #24477d;
+      color: #f2ead8;
       font-size: clamp(37px, 6vw, 75px);
       font-weight: 800;
       letter-spacing: -.085em;
@@ -43,7 +43,7 @@
     h1 span {
       display: block;
       margin-top: 10px;
-      color: #9e401a;
+      color: #e6bd79;
       font-size: .62em;
       letter-spacing: -.075em;
     }
@@ -61,18 +61,6 @@
       font-weight: 700;
       line-height: 1.5;
       word-break: keep-all;
-    }
-    .speech::after {
-      position: absolute;
-      top: 20px;
-      right: -8px;
-      width: 12px;
-      height: 12px;
-      transform: rotate(-45deg);
-      border-right: 2px solid #e0c38f;
-      border-bottom: 2px solid #e0c38f;
-      background: inherit;
-      content: "";
     }
     .start {
       min-height: 54px;
@@ -92,9 +80,9 @@
     }
     .start:hover { background: #234d92; }
     .start:active { transform: translateY(3px); box-shadow: 0 2px 0 #19396c; }
-    .start:focus-visible { outline: 3px solid #9e401a; outline-offset: 5px; }
+    .start:focus-visible { outline: 3px solid #e6bd79; outline-offset: 5px; }
     .start span { font-size: 21px; line-height: 1; }
-    .character-stage {
+    .arrow-stage {
       position: relative;
       isolation: isolate;
       min-height: 350px;
@@ -105,9 +93,9 @@
       background:
         radial-gradient(circle at 62% 34%, #fff0a8, transparent 60%),
         linear-gradient(150deg, #ffda73, #f6ba6a);
-      box-shadow: 0 12px 0 #efd6a3, 0 25px 50px #98692627;
+      box-shadow: 0 12px 0 #9d6e3e, 0 25px 50px #0c1716a0;
     }
-    .character-stage::before {
+    .arrow-stage::before {
       position: absolute;
       inset: 11px;
       border: 2px dashed #fff4c3;
@@ -124,9 +112,9 @@
     .spark.one { top: 27%; left: 13%; }
     .spark.two { top: 18%; right: 15%; font-size: 23px; }
     .spark.three { top: 57%; right: 11%; font-size: 32px; color: #a44626; opacity: .55; }
-    #intro-char { position: absolute; inset: 0; }
-    #intro-char canvas { display: block; width: 100%; height: 100%; }
-    .char-fallback {
+    #intro-arrow { position: absolute; inset: 0; }
+    #intro-arrow canvas { display: block; width: 100%; height: 100%; }
+    .arrow-fallback {
       position: absolute;
       inset: 0;
       display: grid;
@@ -135,7 +123,7 @@
       color: #365b93;
       font: 90px Georgia, serif;
     }
-    .char-fallback[hidden] { display: none; }
+    .arrow-fallback[hidden] { display: none; }
 
     @media (max-width: 700px) and (orientation: portrait) {
       body { padding: 18px 20px 27px; }
@@ -149,25 +137,20 @@
       .copy { display: contents; }
       h1 { grid-row: 1; font-size: clamp(33px, 9.2vw, 42px); }
       h1 span { margin-top: 5px; }
-      .character-stage {
+      .arrow-stage {
         grid-row: 2;
         width: 100%;
         min-height: 180px;
         height: clamp(185px, 41svh, 330px);
-        box-shadow: 0 7px 0 #efd6a3;
+        box-shadow: 0 7px 0 #9d6e3e;
       }
       .speech { grid-row: 3; margin: 4px 0 0; padding: 8px 15px; }
-      .speech::after {
-        top: -8px;
-        right: calc(50% - 6px);
-        transform: rotate(-135deg);
-      }
       .start { grid-row: 4; justify-self: stretch; }
     }
     @media (orientation: landscape) and (max-height: 440px) {
       body { padding: 14px 26px; }
       h1 { font-size: clamp(30px, 7vh, 45px); }
-      .character-stage { min-height: 0; height: 84vh; }
+      .arrow-stage { min-height: 0; height: 84vh; }
       .speech { margin: 16px 0; padding: 8px 13px; }
       .start { min-height: 44px; padding: 7px 16px; }
     }
@@ -177,20 +160,22 @@
   <main>
     <div class="copy">
       <h1>화살 공방: <span>뚝딱뚝딱 만들기</span></h1>
-      <p class="speech">안녕! 나랑 화살 만들러 갈래?</p>
+      <p class="speech">이 화살, 직접 만들어 볼까요?</p>
       <a class="start" href="stage1-bamboo-game.html">
         만들러 가기 <span aria-hidden="true">➜</span>
       </a>
     </div>
-    <div class="character-stage" role="img" aria-label="파란 옷과 깃털 모자를 쓴 화살 공방 캐릭터">
+    <div class="arrow-stage" role="img" aria-label="화살촉과 깃털을 붙인 완성 화살">
       <span class="spark one" aria-hidden="true">✦</span>
       <span class="spark two" aria-hidden="true">✦</span>
       <span class="spark three" aria-hidden="true">✧</span>
-      <div id="intro-char"></div>
-      <span class="char-fallback" aria-hidden="true" hidden>矢</span>
+      <div id="intro-arrow"></div>
+      <span class="arrow-fallback" aria-hidden="true" hidden>➶</span>
     </div>
   </main>
-  <script src="../additionalAssets/char.js"></script>
+  <script src="../additionalAssets/Bamboo.js"></script>
+  <script src="assets/carved-nock.js"></script>
+  <script src="assets/fletching-arrow.js"></script>
   <script defer src="assets/intro-char.js"></script>
   <script>
     document.querySelector(".start").addEventListener("click", (event) => {
