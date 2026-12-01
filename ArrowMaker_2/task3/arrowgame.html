@@ -44,39 +44,51 @@
     </style>
   </head>
   <body>
-    <main id="stage-host">
-      <iframe
-        class="stage-frame is-active"
-        src="stage1-bamboo-game.html"
-        title="대나무 공방 전체 과정"
-      ></iframe>
-    </main>
+    <main id="stage-host"></main>
     <script>
-      
-      //스테이지 연결 에러 해결 전 코드 
       const stageHost = document.getElementById("stage-host");
-      let activeFrame = stageHost.querySelector("iframe"); 
+      const savedStage = history.state?.stage;
+      let activeFrame = createStageFrame(isValidStage(savedStage) ? savedStage : "stage1");
+      activeFrame.classList.add("is-active");
       let pendingFrame = null;
       let pendingStage = null;
 
+      function isValidStage(stage) {
+        return typeof stage === "string" && /^stage(?:[1-9]|1[0-3])$/.test(stage);
+      }
+
+      function createStageFrame(stage) {
+        const frame = document.createElement("iframe");
+        frame.className = "stage-frame";
+        frame.title = `대나무 공방 ${stage.slice(5)}단계`;
+        frame.src = stage === "stage1" ? "stage1-bamboo-game.html" : `${stage}.html`;
+        return frame;
+      }
+
+      function saveStage(stage) {
+        history.replaceState({ ...history.state, stage }, "");
+      }
+
       window.addEventListener("message", (event) => {
-        // 조기종료 방어용
         const isLocalFileMessage = window.location.protocol === "file:" && event.origin === "null";
         if (event.origin !== window.location.origin && !isLocalFileMessage) return;
         const message = event.data;
         if (!message || typeof message !== "object") return;
 
+        if (message.type === "stage-restart" && event.source === activeFrame.contentWindow) {
+          saveStage("stage1");
+          window.location.reload();
+          return;
+        }
+
         if (
           message.type === "stage-navigation"
-          && (typeof message.stage === "string" && /^stage(?:[1-9]|1[0-3])$/.test(message.stage))
+          && isValidStage(message.stage)
           && event.source === activeFrame.contentWindow
           && !pendingFrame
         ) {
           pendingStage = message.stage;
-          pendingFrame = document.createElement("iframe");
-          pendingFrame.className = "stage-frame";
-          pendingFrame.title = `대나무 공방 ${pendingStage.slice(5)}단계`;
-          pendingFrame.src = pendingStage === "stage1" ? "stage1-bamboo-game.html" : `${pendingStage}.html`;
+          pendingFrame = createStageFrame(pendingStage);
           stageHost.appendChild(pendingFrame);
           return;
         }
@@ -89,6 +101,7 @@
         ) {
           const previousFrame = activeFrame;
           activeFrame = pendingFrame;
+          saveStage(pendingStage);
           pendingFrame = null;
           pendingStage = null;
           activeFrame.classList.add("is-active");
@@ -97,17 +110,7 @@
           window.setTimeout(() => previousFrame.remove(), 600);
         }
       });
-      
-      /*
-      const stageHost = document.getElementById("stage-host");
-      let activeFrame = stageHost.querySelector("iframe"); 
-      let pendingFrame = null;
-      let pendingStage = null;
-      let fallbackTimer = null;
-
-      */
-      
-
+      stageHost.appendChild(activeFrame);
     </script>
   </body>
 </html>

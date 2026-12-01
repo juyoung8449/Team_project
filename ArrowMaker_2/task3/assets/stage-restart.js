@@ -27,7 +27,11 @@
   controls.appendChild(button);
 
   button.addEventListener("click", () => {
-    window.top.location.href = new URL("arrowgame.html", window.location.href).href;
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: "stage-restart" }, "*");
+    } else {
+      window.location.href = new URL("arrowgame.html", window.location.href).href;
+    }
   });
 
   const picker = document.createElement("nav");

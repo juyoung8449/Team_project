@@ -176,3 +176,59 @@
 @media (orientation: portrait) {
   .orientation-notice { display: none; }
 }
+
+@media (max-width: 620px) and (orientation: portrait) {
+  #interface .intro {
+    top: 82px;
+    left: 20px;
+    right: auto;
+    width: min(350px, calc(100vw - 40px));
+    max-width: none;
+  }
+
+  #interface .intro .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .2em;
+  }
+
+  #interface .intro .eyebrow::before {
+    flex: 0 0 24px;
+    height: 1px;
+    background: var(--gold);
+    content: "";
+  }
+
+  #interface .intro h1 {
+    margin: 0;
+    font-family: "Batang", "Nanum Myeongjo", "Malgun Gothic", serif;
+    font-size: clamp(25px, 7vw, 32px);
+    font-weight: 500;
+    letter-spacing: -.08em;
+    line-height: 1.25;
+    word-break: keep-all;
+  }
+
+  #interface .intro h1 br { display: none; }
+  #interface .intro h1 em { display: block; }
+
+  #interface .intro p:not(.eyebrow) {
+    min-height: 0;
+    margin: 8px 0 0;
+    font-size: 11px;
+    letter-spacing: -.025em;
+    line-height: 1.8;
+    word-break: keep-all;
+  }
+
+  #interface .intro .gesture-note {
+    gap: 11px;
+    margin-top: 8px;
+    font-size: 10px;
+    letter-spacing: .015em;
+  }
+}
