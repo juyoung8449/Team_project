@@ -819,10 +819,6 @@
           fireSound.load();
         } catch (error) {
           console.error("Failed to initialize fire sound:", error);
-        }
-      }
-        } catch (error) {
-          console.error("Failed to initialize fire sound:", error);
           // Fallback to HTML5 audio
           const fallbackAudio = new Audio("SFX/bamboo-sanding.wav?v=fire-loop");
           fallbackAudio.loop = true;
