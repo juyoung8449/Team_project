@@ -328,7 +328,7 @@
       (() => {
         "use strict";
         const host = document.getElementById("scene");
-        const playSfx = window.createStageSfx({ "feather-fit": 0.37 });
+        const playSfx = window.createStageSfx({ "feather-fit": 0.37, "awl-twist": 0.50 });
         const instruction = document.getElementById("instruction");
         const progressValue = document.getElementById("progress-value");
         const progressFill = document.getElementById("progress-fill");
@@ -591,6 +591,7 @@
 
         function attachFeather(feather) {
           playSfx("feather-fit");
+          playSfx("awl-twist");
           scene.remove(feather.group);
           arrow.add(feather.group);
           feather.group.position.copy(getTargetLocalPosition(feather.side));

@@ -141,6 +141,7 @@
   <script src="assets/stage-pointer.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
+    
     function announceStageReady(camera) {
       if (window.parent !== window) {
         window.parent.postMessage({ type: "stage-ready", stage: "stage13", pose: window.getStageCameraPose(camera) }, "*");
@@ -246,6 +247,19 @@
       const intersectPointerTargets = createPointerHitTest(THREE, camera, renderer, raycaster, pointer);
       let activePointer = null;
       let lastX = 0;
+      let autoRotateTimeout = null;
+      let isAutoRotating = false;
+
+      function startAutoRotate() {
+        isAutoRotating = true;
+        clearTimeout(autoRotateTimeout);
+      }
+
+      function stopAutoRotate() {
+        clearTimeout(autoRotateTimeout);
+        isAutoRotating = true; // 바로 자동 회전 재개
+      }
+
       function updatePointer(event) {
         const rect = renderer.domElement.getBoundingClientRect();
         pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
@@ -263,6 +277,7 @@
         renderer.domElement.setPointerCapture(event.pointerId);
         renderer.domElement.focus({ preventScroll: true });
         renderer.domElement.style.cursor = "grabbing";
+        isAutoRotating = false; // 자동 회전 중지
         event.preventDefault();
       });
       renderer.domElement.addEventListener("pointermove", (event) => {
@@ -283,6 +298,7 @@
           renderer.domElement.releasePointerCapture(event.pointerId);
         }
         renderer.domElement.style.cursor = "default";
+        stopAutoRotate(); // 조작 후 자동 회전 재개
       }
       renderer.domElement.addEventListener("pointerup", finishDrag);
       renderer.domElement.addEventListener("pointercancel", finishDrag);
@@ -290,6 +306,8 @@
       renderer.domElement.addEventListener("keydown", (event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         turntable.rotation.y += event.key === "ArrowRight" ? 0.15 : -0.15;
+        isAutoRotating = false; // 자동 회전 중지
+        stopAutoRotate(); // 조작 후 자동 회전 재개
         event.preventDefault();
       });
       
@@ -302,6 +320,8 @@
         camera.position.set(0, 5.8, 9.2).multiplyScalar(currentDistance / 10.9);
         camera.lookAt(target);
         camera.updateProjectionMatrix();
+        isAutoRotating = false; // 자동 회전 중지
+        stopAutoRotate(); // 조작 후 자동 회전 재개
       }, { passive: false });
 
       function resize() {
@@ -319,7 +339,16 @@
       }
       window.addEventListener("resize", resize);
       resize();
-      renderer.setAnimationLoop(() => renderer.render(scene, camera));
+
+      // Auto-rotation setup
+      startAutoRotate();
+
+      renderer.setAnimationLoop((time) => {
+        if (isAutoRotating && activePointer === null) {
+          turntable.rotation.y += 0.0008; // 부드러운 회전 속도
+        }
+        renderer.render(scene, camera);
+      });
       announceStageReady(camera);
     }).catch((error) => {
       console.error("Three.js failed to load; the exhibition could not start.", error);
