@@ -398,7 +398,12 @@
     }
 
     @media (max-width: 620px) and (orientation: portrait) {
-      #cut-help { bottom: calc(100% + 4px); min-height: 28px; }
+      #timing-game, #timing-game.is-mobile { transform: translate(-50%, -50%); }
+      #timing-game #cut-help, #timing-game.is-mobile #cut-help {
+        bottom: calc(100% + 2px);
+        left: 50%;
+        min-height: 28px;
+      }
     }
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
@@ -1037,8 +1042,18 @@
           ? navigator.userAgentData.mobile
           : /Android.*Mobile|iPhone|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent);
         timingGame.classList.toggle("is-mobile", isMobile);
+        const portraitLayout = window.matchMedia("(max-width: 620px) and (orientation: portrait)");
 
         function positionTimingGame() {
+          if (portraitLayout.matches) {
+            const size = Math.min(host.clientWidth * 0.35, host.clientHeight * 0.24);
+            const introBottom = intro.getBoundingClientRect().bottom;
+            timingGame.style.width = `${size}px`;
+            timingGame.style.height = `${size}px`;
+            timingGame.style.left = `${host.clientWidth * 0.29}px`;
+            timingGame.style.top = `${Math.max(host.clientHeight * 0.39, introBottom + size / 2 + 18) + 22}px`;
+            return;
+          }
           if (isMobile) {
             const size = Math.min(host.clientWidth * 0.35, host.clientHeight * 0.3);
             timingGame.style.width = `${size}px`;
@@ -1058,13 +1073,10 @@
               }
             }
           }
-          const isPortraitMobile = host.clientWidth <= 620 && host.clientHeight > host.clientWidth;
-          const introClearance = isPortraitMobile
-            ? intro.getBoundingClientRect().bottom + 32
-            : 42;
+          const introClearance = 42;
           const size = Math.min(
             150,
-            Math.max(isPortraitMobile ? 50 : 40, boardTop - 12 - introClearance),
+            Math.max(40, boardTop - 12 - introClearance),
             (host.clientWidth - 16) / 1.5,
             (host.clientHeight - introClearance) / 1.5
           );

@@ -257,7 +257,7 @@
 
     @media (max-width: 620px) and (orientation: portrait) {
       .bottom-area { left: 24px; width: auto; }
-      .intro { top: 90px; left: 20px; width: calc(100% - 40px); }
+      .intro { top: 20px; left: 20px; width: calc(100% - 40px); }
       .intro .eyebrow { margin-bottom: 8px; }
       .intro h1 { font-size: 27px; line-height: 1.25; }
       .intro h1 br { display: none; }
@@ -758,6 +758,17 @@
         let transitionStartX = cameraFocusX;
         let transitionEndX = cameraFocusX;
         let transitionStartedAt = 0;
+        
+        // Mobile portrait mode camera adjustment
+        const isPortraitMobile = window.innerWidth <= 620 && window.innerHeight > window.innerWidth;
+        if (isPortraitMobile) {
+          const aspectRatioDiff = window.innerWidth / window.innerHeight;
+          const desktopAspect = 0.5625;
+          const scaleAdjustment = desktopAspect / aspectRatioDiff;
+          cameraStartPosition.multiplyScalar(1 / scaleAdjustment);
+          cameraFocusPosition.multiplyScalar(1 / scaleAdjustment);
+        }
+        
         camera.position.copy(cameraStartPosition);
         camera.lookAt(cameraStartTarget);
         cameraStartRotation.copy(camera.quaternion);

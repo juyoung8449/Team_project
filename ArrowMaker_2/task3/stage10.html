@@ -120,7 +120,7 @@
     }
     .intro {
       position: absolute;
-      top: clamp(145px, 25vh, 220px);
+      top: clamp(50px, 10vh, 120px);
       left: clamp(44px, 7vw, 112px);
       width: min(480px, 40vw);
     }
@@ -254,6 +254,14 @@
     .action-button:hover { border-color: rgba(231, 215, 180, .6); background: rgba(255, 255, 255, .05); }
     .action-button.primary { border-color: var(--gold); background: var(--gold); color: #20231c; }
     .action-button.primary:hover { border-color: #e8c88f; background: #e8c88f; }
+    @media (max-width: 620px) and (orientation: portrait) {
+      .intro { top: 20px; left: 20px; width: calc(100% - 40px); }
+      .intro .eyebrow { margin-bottom: 8px; }
+      .intro h1 { font-size: 27px; line-height: 1.25; }
+      .intro h1 br { display: none; }
+      #instruction { min-height: 0; margin-top: 8px; font-size: 12px; }
+      .gesture-note { margin-top: 8px; }
+    }
     #load-error {
       position: fixed;
       inset: 0;
@@ -484,7 +492,7 @@
 
         const laidCameraPosition = new THREE.Vector3(0, 4.5, 8.8);
         const laidCameraTarget = new THREE.Vector3(0, 0.95, 0);
-        const closeCameraTarget = new THREE.Vector3(arrow.position.x - 0.3, arrow.position.y + 0.08, arrow.position.z);
+        const closeCameraTarget = new THREE.Vector3(arrow.position.x - 0.6, arrow.position.y + 0.08, arrow.position.z);
         const closeCameraPosition = closeCameraTarget.clone().add(new THREE.Vector3(0, 0.3, 1.95));
         const cameraTarget = laidCameraTarget.clone();
         const pointer = new THREE.Vector2();
@@ -499,6 +507,16 @@
         let zoomTimeout = 0;
         let dragOffsetY = 0;
         let isDraggingHead = false;
+
+        // Mobile portrait mode camera adjustment
+        const isPortraitMobile = window.innerWidth <= 620 && window.innerHeight > window.innerWidth;
+        if (isPortraitMobile) {
+          const aspectRatioDiff = window.innerWidth / window.innerHeight;
+          const desktopAspect = 0.5625;
+          const scaleAdjustment = desktopAspect / aspectRatioDiff;
+          laidCameraPosition.multiplyScalar(1 / scaleAdjustment);
+          closeCameraPosition.multiplyScalar(1 / scaleAdjustment);
+        }
 
         camera.position.copy(laidCameraPosition);
         camera.lookAt(cameraTarget);

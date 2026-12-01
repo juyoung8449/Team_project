@@ -269,6 +269,17 @@
         turntable.rotation.y += event.key === "ArrowRight" ? 0.15 : -0.15;
         event.preventDefault();
       });
+      
+      // Zoom functionality
+      let currentDistance = 10.9;
+      renderer.domElement.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        currentDistance = Math.max(5, Math.min(20, currentDistance + event.deltaY * 0.01));
+        const target = new THREE.Vector3(0, 0.65, 0);
+        camera.position.set(0, 5.8, 9.2).multiplyScalar(currentDistance / 10.9);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+      }, { passive: false });
 
       function resize() {
         const width = Math.max(1, host.clientWidth);
