@@ -636,6 +636,7 @@
         let dragStartPointerY = 0;
         let dragStartSeparation = 0;
         let separationProgress = 0;
+        const autoSeparationThreshold = 0.92;
 
         function resize() {
           const width = Math.max(1, host.clientWidth);
@@ -708,9 +709,13 @@
             progressHint.textContent = "깃대는 고정되고 깃털은 드래그 방향으로 움직입니다";
             progressState.textContent = `${percent}%`;
           } else if (phase === "dragging") {
-            instruction.textContent = "마우스를 움직이는 방향으로 깃털을 끝까지 끌어내세요.";
+            instruction.textContent = "오른쪽으로 드래그해 깃털을 분리하세요.";
             progressHint.textContent = "깃대는 고정된 채 깃털이 드래그 방향으로 움직이는 중";
             progressState.textContent = "드래그 중";
+          } else if (phase === "auto-separating") {
+            instruction.textContent = "남은 부분을 자동으로 분리하고 있어요.";
+            progressHint.textContent = "깃털 분리 마무리 중";
+            progressState.textContent = "분리 중";
           } else if (phase === "settling") {
             instruction.textContent = "깃털을 중앙 깃대 양쪽으로 나누어 작업대에 내려놓는 중입니다.";
             progressHint.textContent = "두 갈래 깃털을 작업대에 놓는 중";
@@ -762,28 +767,40 @@
           return featherRoot.worldToLocal(pointerWorld.clone());
         }
 
-        function completeSeparation(pointerId) {
-          if (phase === "settling" || phase === "complete") return;
-          separationProgress = 1;
+        function setSeparationProgress(amount) {
+          separationProgress = amount;
           for (const { group } of vaneGroups) {
-            group.position.y = separationDistance;
+            group.position.y = separationDistance * amount;
           }
+        }
+
+        function completeSeparation() {
+          if (phase === "settling" || phase === "complete") return;
+          setSeparationProgress(1);
           isDragging = false;
           phase = "settling";
           animationStartedAt = window.performance.now();
+          updateProgress();
+        }
+
+        function releaseDrag(pointerId) {
+          isDragging = false;
           if (renderer.domElement.hasPointerCapture(pointerId)) {
             renderer.domElement.releasePointerCapture(pointerId);
           }
+          renderer.domElement.style.cursor = "default";
+        }
+
+        function beginAutoSeparation(pointerId) {
+          phase = "auto-separating";
+          animationStartedAt = window.performance.now();
+          releaseDrag(pointerId);
           updateProgress();
         }
 
         function finishDrag(event) {
           if (!isDragging) return;
-          isDragging = false;
-          if (renderer.domElement.hasPointerCapture(event.pointerId)) {
-            renderer.domElement.releasePointerCapture(event.pointerId);
-          }
-          renderer.domElement.style.cursor = "default";
+          releaseDrag(event.pointerId);
           phase = "pull-ready";
           updateProgress();
         }
@@ -812,7 +829,7 @@
         }
 
         renderer.domElement.addEventListener("pointerdown", (event) => {
-          if (event.button !== 0 || phase === "moving" || phase === "settling" || phase === "placing-shaft" || phase === "complete") return;
+          if (event.button !== 0 || (phase !== "ready" && phase !== "pull-ready")) return;
           updatePointer(event);
           if (phase === "ready" && intersectPointerTargets([featherRoot]).length > 0) {
             beginFocus();
@@ -847,17 +864,14 @@
                 0,
                 separationDistance
               );
-              for (const { group } of vaneGroups) {
-                group.position.y = distance;
-              }
-              separationProgress = distance / separationDistance;
-              if (separationProgress >= 0.98) {
-                completeSeparation(event.pointerId);
+              setSeparationProgress(Math.min(distance / separationDistance, autoSeparationThreshold));
+              if (separationProgress === autoSeparationThreshold) {
+                beginAutoSeparation(event.pointerId);
               } else {
                 updateProgress();
               }
             }
-            renderer.domElement.style.cursor = "grabbing";
+            if (isDragging) renderer.domElement.style.cursor = "grabbing";
             event.preventDefault();
             return;
           }
@@ -894,8 +908,7 @@
           advance(delta) {
             if (phase === "ready") beginFocus();
             else if (phase === "pull-ready" || phase === "dragging") {
-              separationProgress = Math.min(1, separationProgress + delta / 1.15);
-              for (const { group } of vaneGroups) group.position.y = separationProgress * separationDistance;
+              setSeparationProgress(Math.min(1, separationProgress + delta / 1.15));
               if (separationProgress === 1) completeSeparation();
               else updateProgress();
             }
@@ -913,6 +926,12 @@
             cameraTarget.lerpVectors(laidCameraTarget, focusedCameraTarget, eased);
             camera.lookAt(cameraTarget);
             if (amount >= 1) finishFocus();
+          } else if (phase === "auto-separating") {
+            const amount = Math.min((window.performance.now() - animationStartedAt) / 360, 1);
+            const eased = THREE.MathUtils.smoothstep(amount, 0, 1);
+            setSeparationProgress(THREE.MathUtils.lerp(autoSeparationThreshold, 1, eased));
+            if (amount === 1) completeSeparation();
+            else updateProgress();
           } else if (phase === "settling") {
             const amount = Math.min((window.performance.now() - animationStartedAt) / 1050, 1);
             const eased = 1 - Math.pow(1 - amount, 3);

@@ -971,7 +971,10 @@
         nockGroup.add(nockHitTarget);
 
         const bowl = new THREE.Group();
-        bowl.position.set(-2.2, TABLE_TOP, 1.28);
+        const bowlScale = 1.3;
+        const bowlOuterRadius = 0.335;
+        bowl.position.set(nockOrigin.x + 0.95, TABLE_TOP, nockOrigin.z);
+        bowl.scale.setScalar(bowlScale);
         bowl.visible = false;
         scene.add(bowl);
         const bowlMaterial = new THREE.MeshStandardMaterial({
@@ -1010,25 +1013,35 @@
         const cameraDirection = new THREE.Vector3(0, 5.7, 10.8);
         const cameraDistance = cameraDirection.length();
         cameraDirection.normalize();
-        const workAreaHalfWidth = Math.max(
-          Math.abs(nockOrigin.x) + nockLength / 2,
-          Math.abs(bowl.position.x) + 0.33
-        );
+        const drillAreaHalfWidth = 2.53;
+        const glueAreaLeft = bambooStart - 0.15;
+        const glueAreaRight = bowl.position.x + bowlOuterRadius * bowlScale;
+        const glueAreaCenter = (glueAreaLeft + glueAreaRight) / 2;
+        const glueAreaHalfWidth = (glueAreaRight - glueAreaLeft) / 2;
+        let cameraBlend = 0;
+
+        function updateWorkCamera(blend) {
+          cameraBlend = blend;
+          cameraTarget.x = glueAreaCenter * blend;
+          const halfViewWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+          const areaHalfWidth = THREE.MathUtils.lerp(drillAreaHalfWidth, glueAreaHalfWidth, blend);
+          const fitDistance = areaHalfWidth / (halfViewWidth * 0.85) + nockOrigin.z;
+          camera.position.copy(cameraTarget).addScaledVector(cameraDirection, Math.max(cameraDistance, fitDistance));
+          camera.lookAt(cameraTarget);
+        }
 
         function resize() {
           const width = Math.max(1, host.clientWidth);
           const height = Math.max(1, host.clientHeight);
           camera.aspect = width / height;
-          const halfViewWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-          const fitDistance = workAreaHalfWidth / (halfViewWidth * 0.85) + bowl.position.z;
-          camera.position.copy(cameraTarget).addScaledVector(cameraDirection, Math.max(cameraDistance, fitDistance));
-          camera.lookAt(cameraTarget);
+          updateWorkCamera(cameraBlend);
           camera.updateProjectionMatrix();
           renderer.setSize(width, height, false);
         }
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
+        const snapPointer = new THREE.Vector2();
         const intersectPointerTargets = createPointerHitTest(THREE, camera, renderer, raycaster, pointer);
         const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TABLE_TOP + 0.0575));
         const dragPoint = new THREE.Vector3();
@@ -1175,6 +1188,26 @@
           raycaster.setFromCamera(pointer, camera);
         }
 
+        function isNearNockSocket() {
+          if (raycaster.intersectObject(holeTarget, false).length > 0) return true;
+
+          const rect = renderer.domElement.getBoundingClientRect();
+          const tolerance = 5;
+          const samples = 16;
+          let hit = false;
+          for (let index = 0; index < samples && !hit; index += 1) {
+            const angle = index * Math.PI * 2 / samples;
+            snapPointer.set(
+              pointer.x + 2 * tolerance * Math.cos(angle) / rect.width,
+              pointer.y + 2 * tolerance * Math.sin(angle) / rect.height
+            );
+            raycaster.setFromCamera(snapPointer, camera);
+            hit = raycaster.intersectObject(holeTarget, false).length > 0;
+          }
+          raycaster.setFromCamera(pointer, camera);
+          return hit;
+        }
+
         function hitsShaft() {
           return intersectPointerTargets([bamboo]).length > 0;
         }
@@ -1273,6 +1306,7 @@
           nockGroup.quaternion.copy(bodyAxis);
           nockGlue.visible = false;
           bowl.visible = false;
+          updateWorkCamera(0);
           completionScreen.classList.remove("is-visible");
           instruction.textContent = "화살대를 송곳 위에 놓고 좌우로 돌려 구멍을 내세요.";
           updateProgress();
@@ -1390,7 +1424,7 @@
               showToast("오늬를 민어부레풀 그릇에 담가주세요.");
             }
           } else if (kind === "nockAttach") {
-            if (nockDipped && raycaster.intersectObject(holeTarget, false).length > 0) {
+            if (nockDipped && isNearNockSocket()) {
               attachNock();
             } else {
               nockGroup.position.copy(nockOrigin);
@@ -1513,6 +1547,7 @@
             alignElapsed += delta;
             const progress = Math.min(alignElapsed / 1, 1);
             const eased = 1 - Math.pow(1 - progress, 3);
+            updateWorkCamera(eased);
             bamboo.position.lerpVectors(alignmentStartPosition, alignedPosition, eased);
             bamboo.quaternion.slerpQuaternions(alignmentStartQuaternion, horizontalQuaternion, eased);
             jig.position.lerpVectors(alignmentStartJigPosition, jigSidePosition, eased);
