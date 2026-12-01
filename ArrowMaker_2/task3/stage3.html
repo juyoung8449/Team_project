@@ -338,6 +338,12 @@
 
     #timing-button svg { display: block; width: 100%; height: 100%; overflow: visible; }
     #timing-target { transform-origin: 60px 60px; }
+    #timing-band {
+      stroke: #46d369;
+      stroke-dasharray: none;
+      stroke-opacity: 0;
+    }
+    #timing-target.is-in-range #timing-band { stroke-opacity: .5; }
     #timing-target.is-shaking { animation: target-shake .08s ease-in-out 4; }
 
     @keyframes target-shake {
@@ -429,6 +435,7 @@
       <button id="timing-button" type="button" aria-label="타이밍에 맞춰 오른쪽 대나무 재단">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <g id="timing-target" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1" stroke-dasharray="3 3">
+            <circle id="timing-band" cx="60" cy="60"></circle>
             <circle cx="60" cy="60" r="25.5"></circle>
             <circle cx="60" cy="60" r="34.5"></circle>
           </g>
@@ -477,9 +484,11 @@
         const timingButton = document.getElementById("timing-button");
         const timingRing = document.getElementById("timing-ring");
         const timingTarget = document.getElementById("timing-target");
-        const [innerTarget, outerTarget] = timingTarget.querySelectorAll("circle");
+        const [timingBand, innerTarget, outerTarget] = timingTarget.querySelectorAll("circle");
         const innerRadius = Number(innerTarget.getAttribute("r"));
         const outerRadius = Number(outerTarget.getAttribute("r"));
+        timingBand.setAttribute("r", String((innerRadius + outerRadius) / 2));
+        timingBand.setAttribute("stroke-width", String(outerRadius - innerRadius));
         const cutHelp = document.getElementById("cut-help");
 
         const scene = new THREE.Scene();
@@ -1118,13 +1127,22 @@
           }
         }
 
+        function isInTimingRange(radius) {
+          return radius >= innerRadius && radius <= outerRadius;
+        }
+
+        function updateTimingRing(radius) {
+          timingRing.setAttribute("r", String(radius));
+          timingTarget.classList.toggle("is-in-range", isInTimingRange(radius));
+        }
+
         function startTiming(timestamp) {
           phase = "playing";
           failedAttempts = 0;
           timingStartedAt = timestamp;
           cutHelp.hidden = true;
           timingTarget.classList.remove("is-shaking");
-          timingRing.setAttribute("r", "11");
+          updateTimingRing(11);
           cutMarker.position.x = sides[currentSide].position;
           cutMarker.visible = true;
           cutSide.textContent = `${sides[currentSide].name} 끝을 재단하세요`;
@@ -1232,7 +1250,7 @@
         timingButton.addEventListener("click", () => {
           if (phase !== "playing") return;
           const radius = Number(timingRing.getAttribute("r"));
-          if (radius >= innerRadius && radius <= outerRadius) {
+          if (isInTimingRange(radius)) {
             startCut();
             return;
           }
@@ -1265,7 +1283,7 @@
         instruction.textContent = "도마를 준비하고 있습니다.";
         renderer.setAnimationLoop((timestamp) => {
           if (phase === "intro") updateIntro(timestamp);
-          if (phase === "playing") timingRing.setAttribute("r", String(timingRadius(timestamp)));
+          if (phase === "playing") updateTimingRing(timingRadius(timestamp));
           if (phase === "cutting") updateCut(timestamp);
           if (phase === "transition") updateTransition(timestamp);
           renderer.render(scene, camera);

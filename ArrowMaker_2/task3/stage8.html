@@ -236,13 +236,22 @@
 
     @keyframes nock-guide-flow { to { stroke-dashoffset: -28; } }
 
+    .drilling-guide-arrows {
+      animation: drilling-guide-sway .85s ease-in-out infinite alternate;
+    }
+
+    @keyframes drilling-guide-sway {
+      from { transform: translateX(-9px); }
+      to { transform: translateX(9px); }
+    }
+
     @keyframes guide-pulse {
       0%, 100% { opacity: .4; }
       50% { opacity: 1; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #nock-guide-arrow { animation: none; }
+      #nock-guide-arrow, .drilling-guide-arrows { animation: none; }
     }
 
     .cut-icon {
@@ -513,7 +522,7 @@
     <text x="80" y="135" text-anchor="middle" fill="white" font-size="12" opacity="0.7">←→ 돌리기</text>
   </svg>
 
-  <svg id="positioning-guide" viewBox="0 0 320 240" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; z-index: 9; pointer-events: none;">
+  <svg id="positioning-guide" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; z-index: 9; pointer-events: none;">
     <defs>
       <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
         <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
@@ -522,35 +531,19 @@
           <feMergeNode in="SourceGraphic"/>
         </feMerge>
       </filter>
+      <marker id="positioning-arrowhead" markerWidth="13" markerHeight="12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M 0 1 L 12 6 L 0 11 Z" fill="white"/>
+      </marker>
     </defs>
-    <!-- Target highlight circle -->
-    <circle id="positioning-target" cx="160" cy="120" r="45" fill="none" stroke="white" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.7" filter="url(#glow)" style="animation: guide-pulse 1.6s ease-in-out infinite;"/>
-    <!-- Arrow pointing to target -->
-    <path id="positioning-arrow" d="M 80 80 Q 110 100 145 115" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8" opacity="0.8" filter="url(#glow)" style="animation: guide-pulse 1.6s ease-in-out infinite;"/>
-    <polygon id="positioning-arrowhead" points="150,120 142,115 148,108" fill="white" opacity="0.8" filter="url(#glow)"/>
-    <!-- Instruction text -->
-    <text x="80" y="40" font-size="14" fill="white" opacity="0.8" filter="url(#glow)" font-weight="500">화살대를 여기에 놓으세요</text>
+    <circle id="positioning-target" r="22" fill="none" stroke="white" stroke-width="2.5" stroke-dasharray="6 4" filter="url(#glow)" style="animation: guide-pulse 1.6s ease-in-out infinite;"/>
+    <path id="positioning-arrow" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8" marker-end="url(#positioning-arrowhead)" filter="url(#glow)" style="animation: guide-pulse 1.6s ease-in-out infinite;"/>
   </svg>
 
-  <svg id="drilling-guide" viewBox="0 0 320 240" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; z-index: 9; pointer-events: none;">
-    <defs>
-      <filter id="drill-glow" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-        <feMerge>
-          <feMergeNode in="coloredBlur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
-    </defs>
-    <g>
-      <!-- Left arrow -->
-      <path d="M 60 120 L 100 120" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.8" filter="url(#drill-glow)"/>
-      <polygon points="50,120 60,115 60,125" fill="white" opacity="0.8" filter="url(#drill-glow)"/>
-      <!-- Right arrow -->
-      <path d="M 260 120 L 220 120" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.8" filter="url(#drill-glow)"/>
-      <polygon points="270,120 260,115 260,125" fill="white" opacity="0.8" filter="url(#drill-glow)"/>
-      <!-- Instruction text -->
-      <text x="160" y="50" font-size="16" fill="white" opacity="0.8" filter="url(#drill-glow)" font-weight="600" text-anchor="middle">좌우로 드래그해 화살대를 돌려주세요</text>
+  <svg id="drilling-guide" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; z-index: 9; pointer-events: none;">
+    <g id="drilling-guide-anchor">
+      <path class="drilling-guide-arrows" d="M -40 0 H 40 M -30 -9 L -40 0 L -30 9 M 30 -9 L 40 0 L 30 9"
+        fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        filter="url(#glow)"/>
     </g>
   </svg>
 
@@ -639,7 +632,10 @@
         const toast = document.getElementById("toast");
         const actionGuide = document.getElementById("action-guide");
         const positioningGuide = document.getElementById("positioning-guide");
+        const positioningTarget = document.getElementById("positioning-target");
+        const positioningArrow = document.getElementById("positioning-arrow");
         const drillingGuide = document.getElementById("drilling-guide");
+        const drillingGuideAnchor = document.getElementById("drilling-guide-anchor");
         const nockGuide = document.getElementById("nock-guide");
         const nockGuideArrow = document.getElementById("nock-guide-arrow");
 
@@ -1076,6 +1072,34 @@
           }
         }
 
+        function updateShaftGuides() {
+          if (phase !== "positionShaft" && phase !== "drilling") return;
+
+          camera.updateMatrixWorld(true);
+          guideSource.set((bambooStart + bambooEnd) / 2, 0, 0);
+          bamboo.localToWorld(guideSource).project(camera);
+
+          const rect = renderer.domElement.getBoundingClientRect();
+          const startX = rect.left + (guideSource.x + 1) * rect.width / 2;
+          const startY = rect.top + (1 - guideSource.y) * rect.height / 2;
+          if (phase === "drilling") {
+            drillingGuideAnchor.setAttribute("transform", `translate(${startX} ${startY})`);
+            return;
+          }
+
+          jigTarget.getWorldPosition(guideTarget).project(camera);
+          const endX = rect.left + (guideTarget.x + 1) * rect.width / 2;
+          const endY = rect.top + (1 - guideTarget.y) * rect.height / 2;
+          const distance = Math.hypot(endX - startX, endY - startY);
+          const lift = THREE.MathUtils.clamp(distance * 0.6, 36, 132);
+          const bend = (endX - startX) * 0.25;
+
+          positioningTarget.setAttribute("cx", startX);
+          positioningTarget.setAttribute("cy", startY);
+          positioningArrow.setAttribute("d",
+            `M ${startX} ${startY - 22} C ${startX + bend} ${startY - lift} ${endX - bend} ${endY - lift} ${endX} ${endY}`);
+        }
+
         function updateNockGuide() {
           const visible = phase === "dipNock" || phase === "attachNock";
           nockGuide.classList.toggle("is-hidden", !visible);
@@ -1407,6 +1431,7 @@
               updateProgress();
             }
           }
+          updateShaftGuides();
           updateNockGuide();
           renderer.render(scene, camera);
         });      })();
