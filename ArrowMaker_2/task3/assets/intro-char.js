@@ -14,6 +14,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(
   arrow.scale.setScalar(arrowScale);
   const group = new THREE.Group();
   const spin = new THREE.Group();
+  const featherFrontAngle = -Math.PI / 2;
+  spin.rotation.y = featherFrontAngle;
   arrow.position.sub(new THREE.Box3().setFromObject(arrow, true).getCenter(new THREE.Vector3()));
   spin.add(arrow);
   group.add(spin);
@@ -57,14 +59,20 @@ import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   function updateMotion() {
+    spin.rotation.y = featherFrontAngle;
     if (reducedMotion.matches) {
       renderer.setAnimationLoop(null);
-      spin.rotation.y = 0.25;
       render();
       return;
     }
+    let firstFrame;
     renderer.setAnimationLoop((timestamp) => {
-      spin.rotation.y = 0.25 + Math.sin(timestamp / 1850) * 0.36;
+      firstFrame ??= timestamp;
+      const elapsed = Math.max(0, timestamp - firstFrame - 850);
+      const accelerationTime = 900;
+      const ramp = Math.min(elapsed, accelerationTime);
+      const rotationTime = elapsed - ramp + ramp * ramp / (2 * accelerationTime);
+      spin.rotation.y = featherFrontAngle + (rotationTime % 8000) / 8000 * Math.PI * 2;
       render();
     });
   }
