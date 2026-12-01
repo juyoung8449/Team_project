@@ -30,7 +30,7 @@
     if (window.parent !== window) {
       window.parent.postMessage({ type: "stage-restart" }, "*");
     } else {
-      window.location.href = new URL("화살공방.html", window.location.href).href;
+      window.location.href = new URL("arrowgame.html", window.location.href).href;
     }
   });
 

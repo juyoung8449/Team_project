@@ -188,6 +188,37 @@
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
+  #interface .brand {
+    min-width: 0;
+    gap: 6px;
+  }
+
+  #interface .brand-mark {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  #interface .brand-copy {
+    min-width: 0;
+    gap: 2px;
+  }
+
+  #interface .brand-copy small {
+    font-size: 7px;
+    letter-spacing: .12em;
+  }
+
+  #interface .brand-copy strong {
+    font-size: 11px;
+    line-height: 1.25;
+    letter-spacing: -.025em;
+    word-break: keep-all;
+  }
+
+  #interface .brand-subtitle { display: block; }
+
   #interface .intro {
     top: 82px;
     left: 20px;

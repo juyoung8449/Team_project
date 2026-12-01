@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>화살 공방 - 12단계 깃 붙이기</title>
+  <title>화살 공방: 뚝딱뚝딱 만들기 - 12단계 깃 붙이기</title>
   <style>
     :root {
       color-scheme: dark;
@@ -276,7 +276,7 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">矢</div>
-        <div class="brand-copy"><small>ARROW WORKSHOP</small><strong>화살 공방</strong></div>
+        <div class="brand-copy"><small>ARROW WORKSHOP</small><strong>화살 공방: <span class="brand-subtitle">뚝딱뚝딱 만들기</span></strong></div>
       </div>
       <div class="stage-chip"><b>12</b><span>12단계 · 깃 붙이기</span></div>
     </header>
@@ -368,12 +368,14 @@
         scene.add(ground);
 
         const tableTop = 0.56;
+        const tableLength = 9.7;
+        const plankWidth = 0.97;
         const table = new THREE.Group();
         scene.add(table);
         const tableColors = [0x624a32, 0x705238, 0x664a30, 0x76583b, 0x624831];
         for (let index = 0; index < tableColors.length; index += 1) {
           const plank = new THREE.Mesh(
-            new THREE.BoxGeometry(9.7, 0.2, 0.97),
+            new THREE.BoxGeometry(tableLength, 0.2, plankWidth),
             new THREE.MeshStandardMaterial({ color: tableColors[index], roughness: 0.83 })
           );
           plank.position.set(0, 0.46, -1.94 + index * 0.97);
@@ -435,33 +437,15 @@
 
         arrow.updateMatrixWorld(true);
         const cameraTarget = arrow.localToWorld(new THREE.Vector3(0, shaftLength / 2, 0));
+        const mobilePortrait = window.matchMedia("(max-width: 820px) and (orientation: portrait)");
         const previousCameraTarget = new THREE.Vector3(0.25, tableTop + 0.4, 1.75 + 0.052 * (2 / 3 * 1.35));
         const previousCameraPosition = previousCameraTarget.clone().add(
           new THREE.Vector3(0, 4.8 - 0.88, 8.9 + 0.05).multiplyScalar(0.72 / 1.4)
         );
-        
-        // Mobile portrait mode camera adjustment
-        const isPortraitMobile = window.innerWidth <= 620 && window.innerHeight > window.innerWidth;
-        if (isPortraitMobile) {
-          const aspectRatioDiff = window.innerWidth / window.innerHeight;
-          const desktopAspect = 0.5625;
-          const scaleAdjustment = desktopAspect / aspectRatioDiff;
-          previousCameraPosition.multiplyScalar(1 / scaleAdjustment);
-        }
-        
         camera.position.copy(previousCameraPosition);
         camera.lookAt(previousCameraTarget);
         const previousCameraRotation = camera.quaternion.clone();
         const overheadCameraPosition = cameraTarget.clone().add(new THREE.Vector3(0, 10, 0));
-        
-        // Apply mobile zoom adjustment to overheadCameraPosition too
-        if (isPortraitMobile) {
-          const aspectRatioDiff = window.innerWidth / window.innerHeight;
-          const desktopAspect = 0.5625;
-          const scaleAdjustment = desktopAspect / aspectRatioDiff;
-          overheadCameraPosition.multiplyScalar(1 / scaleAdjustment);
-        }
-        
         camera.up.set(1, 0, 0);
         camera.position.copy(overheadCameraPosition);
         camera.lookAt(cameraTarget);
@@ -484,14 +468,17 @@
           const width = Math.max(1, host.clientWidth);
           const height = Math.max(1, host.clientHeight);
           camera.aspect = width / height;
-          const heightForFeathers = 2.8 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+          const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          const heightForFeathers = 2.8 / (halfView * camera.aspect);
           overheadCameraPosition.y = cameraTarget.y + Math.max(10, heightForFeathers);
-          
-          // Mobile portrait mode adjustments
-          const isMobilePortrait = width <= 620 && height > width;
-          if (isMobilePortrait) {
-            overheadCameraPosition.y += 0.5;
-            overheadCameraPosition.z += 2;
+          overheadCameraPosition.z = cameraTarget.z;
+          if (mobilePortrait.matches) {
+            const halfWidth = tableColors.length * plankWidth / 2 - 0.035;
+            const halfLength = tableLength / 2 - Math.abs(cameraTarget.x) - 0.035;
+            const distance = Math.min(halfLength / halfView, halfWidth / (halfView * camera.aspect));
+            const frameHalfWidth = distance * halfView * camera.aspect;
+            overheadCameraPosition.y = tableTop + distance;
+            overheadCameraPosition.z = Math.max(0, halfWidth - frameHalfWidth);
           }
           
           if (phase !== "transition") camera.position.copy(overheadCameraPosition);
@@ -714,7 +701,7 @@
         resize();
         updateProgress();
         transitionStartedAt = window.performance.now();
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (mobilePortrait.matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           finishTransition();
         } else {
           transitionTimeout = window.setTimeout(finishTransition, 1250);
