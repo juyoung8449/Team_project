@@ -1,7 +1,7 @@
 "use strict";
 
 window.createStageHelp = function ({
-  canvas, camera, anchor, point, verticalPosition, offsetAbove = () => 42,
+  canvas, camera, anchor, point, horizontalPosition, verticalPosition, offsetAbove = () => 42,
   resetTimerOnInput = true, task, progress, advance
 }) {
   const button = document.createElement("button");
@@ -96,7 +96,9 @@ window.createStageHelp = function ({
       camera.updateMatrixWorld(true);
       anchor.getWorldPosition(point).project(camera);
       const rect = canvas.getBoundingClientRect();
-      const x = rect.left + (point.x + 1) * rect.width / 2;
+      const x = horizontalPosition === undefined
+        ? rect.left + (point.x + 1) * rect.width / 2
+        : rect.left + rect.width * horizontalPosition;
       const y = verticalPosition === undefined
         ? rect.top + (1 - point.y) * rect.height / 2 - offsetAbove()
         : rect.top + rect.height * verticalPosition;
