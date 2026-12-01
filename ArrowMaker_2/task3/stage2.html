@@ -512,6 +512,7 @@
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
+  <audio id="sanding-sfx" src="SFX/bamboo-sanding.wav?v=soft-cloth" preload="auto" loop></audio>
   <div id="scene" aria-label="마디를 다듬는 3D 작업대"></div>
   <div class="vignette" aria-hidden="true"></div>
   <svg id="sanding-guides" aria-hidden="true">
@@ -598,6 +599,9 @@
         "use strict";
 
         const host = document.getElementById("scene");
+        const sandingSound = document.getElementById("sanding-sfx");
+        sandingSound.volume = 0.35;
+        let lastSandingMotion = -Infinity;
         const sandingGuideLayer = document.getElementById("sanding-guides");
         const sapoGrabGuide = document.getElementById("sapo-grab-guide");
         const sapoGrabIcon = document.getElementById("sapo-grab-icon");
@@ -1222,8 +1226,27 @@
           emitBambooDust(spot);
         }
 
+        function stopSandingSound() {
+          if (sandingSound.paused) return;
+          sandingSound.pause();
+          sandingSound.currentTime = 0;
+        }
+
+        function playSandingStroke(previousX, currentX) {
+          const reach = (bambooLength + SANDING_WIDTH) / 2;
+          const overlaps = Math.max(previousX, currentX) >= bamboo.position.x - reach
+            && Math.min(previousX, currentX) <= bamboo.position.x + reach;
+          if (!overlaps || Math.abs(sapoTarget.y - bamboo.position.y) > 0.001) {
+            stopSandingSound();
+            return;
+          }
+          lastSandingMotion = performance.now();
+          if (sandingSound.paused) sandingSound.play().catch(() => {});
+        }
+
         function registerSandingCrossings(previousX, currentX) {
           if (Math.abs(currentX - previousX) < 0.0001) return;
+          playSandingStroke(previousX, currentX);
           for (const spot of sandingDetails) {
             const spotX = bamboo.position.x + spot.userData.axisX;
             const previousSide = spot.userData.lastSandingSide;
@@ -1272,6 +1295,7 @@
         }
 
         function resetStage() {
+          stopSandingSound();
           helpDirection = 0;
           phase = "playing";
           cleanedSpotCount = 0;
@@ -1339,6 +1363,7 @@
 
         function endSapoDrag(event) {
           if (!isSapoDragging) return;
+          stopSandingSound();
           isSapoDragging = false;
           for (const spot of sandingDetails) spot.userData.lastSandingSide = 0;
           if (renderer.domElement.hasPointerCapture(event.pointerId)) {
@@ -1356,6 +1381,7 @@
         renderer.domElement.addEventListener("pointerup", endSapoDrag);
         renderer.domElement.addEventListener("pointercancel", endSapoDrag);
         renderer.domElement.addEventListener("lostpointercapture", endSapoDrag);
+        window.addEventListener("pagehide", stopSandingSound);
 
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
@@ -1411,6 +1437,7 @@
           updateSapoGrabGuide();
           updateBambooDust(delta);
           stageHelp.update(phase === "complete");
+          if (phase !== "playing" || performance.now() - lastSandingMotion > 140) stopSandingSound();
           renderer.render(scene, camera);
         }
 

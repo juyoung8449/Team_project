@@ -410,6 +410,7 @@
   <script defer src="assets/stage-restart.js"></script>
 </head>
 <body>
+  <audio id="cut-sfx" src="SFX/bamboo-cut.wav" preload="auto"></audio>
   <div id="scene" aria-label="대나무를 재단하는 3D 작업대"></div>
   <div class="vignette" aria-hidden="true"></div>
 
@@ -482,6 +483,8 @@
         "use strict";
 
         const host = document.getElementById("scene");
+        const cutSound = document.getElementById("cut-sfx");
+        cutSound.volume = 0.5;
         const instruction = document.getElementById("instruction");
         const cutSide = document.getElementById("cut-side");
         const completionScreen = document.getElementById("complete-screen");
@@ -1195,6 +1198,8 @@
           cutMarker.visible = false;
           side.offcut.visible = true;
           cutApplied = true;
+          cutSound.currentTime = 0;
+          cutSound.play().catch(() => {});
         }
 
         function updateCut(timestamp) {
