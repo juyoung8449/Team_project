@@ -1482,7 +1482,6 @@
       let alignmentStart = new THREE.Vector3();
       let alignmentTarget = new THREE.Vector3();
       let alignmentRotationStart = 0;
-      let alignmentRotationTarget = 0;
       const bambooOrbitOrigin = new THREE.Vector3();
       const bambooOrbitAxisU = new THREE.Vector3();
       const bambooOrbitAxisV = new THREE.Vector3();
@@ -1817,7 +1816,6 @@
         alignmentStart.copy(bamboo.position);
         alignmentTarget.set(0, TABLE_TOP + 0.056, camera.aspect < 0.8 ? 0 : 1.28);
         alignmentRotationStart = bamboo.rotation.y;
-        alignmentRotationTarget = camera.aspect < 0.8 ? Math.PI / 2 : 0;
         gaugeHint.textContent = "정면으로 대나무를 정렬하고 있어요";
         gaugeState.textContent = "정렬 중";
         setInstruction("가열이 끝났어요. 대나무를 정면으로 가져옵니다.");
@@ -2210,7 +2208,7 @@
           const amount = Math.min(phaseClock / 1.05, 1);
           const eased = easeInOutCubic(amount);
           bamboo.position.lerpVectors(alignmentStart, alignmentTarget, eased);
-          bamboo.rotation.y = alignmentRotationStart + (alignmentRotationTarget - alignmentRotationStart) * eased;
+          bamboo.rotation.y = THREE.MathUtils.lerp(alignmentRotationStart, 0, eased);
           if (amount >= 1) finishAlignment();
         } else if (phase === "pressing") {
           updateHamAction(delta);

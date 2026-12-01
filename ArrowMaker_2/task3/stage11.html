@@ -271,6 +271,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
@@ -326,9 +327,9 @@
   <script src="assets/stage-pointer.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
-    function announceStageReady() {
+    function announceStageReady(camera) {
       if (window.parent !== window) {
-        window.parent.postMessage({ type: "stage-ready", stage: "stage11" }, "*");
+        window.parent.postMessage({ type: "stage-ready", stage: "stage11", pose: window.getStageCameraPose(camera) }, "*");
       }
     }
 
@@ -946,8 +947,8 @@
           stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
         });
+        announceStageReady(camera);
       })();
-      announceStageReady();
     }).catch((error) => {
       console.error("Three.js failed to load; the feather-preparation stage could not start.", error);
       errorScreen.classList.add("is-visible");

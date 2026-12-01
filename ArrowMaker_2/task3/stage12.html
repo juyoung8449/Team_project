@@ -263,6 +263,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
@@ -692,7 +693,7 @@
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
           if (window.parent !== window) {
-            window.parent.postMessage({ type: "stage-navigation", stage: "stage13" }, "*");
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage13", moveCamera: true }, "*");
           } else {
             window.location.href = "stage13.html";
           }
@@ -730,6 +731,7 @@
           }
         });
 
+        const renderStage = window.createStageCameraTransition(camera, renderer, scene);
         renderer.setAnimationLoop(() => {
           if (phase === "transition") {
             const amount = Math.min((window.performance.now() - transitionStartedAt) / 1200, 1);
@@ -740,7 +742,7 @@
           }
           updateDragGuides();
           stageHelp.update(phase === "complete");
-          renderer.render(scene, camera);
+          renderStage();
         });
       })();
       announceStageReady();

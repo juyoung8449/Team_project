@@ -277,6 +277,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
@@ -344,9 +345,9 @@
   <script src="assets/stage-pointer.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
-    function announceStageReady() {
+    function announceStageReady(camera) {
       if (window.parent !== window) {
-        window.parent.postMessage({ type: "stage-ready", stage: "stage10" }, "*");
+        window.parent.postMessage({ type: "stage-ready", stage: "stage10", pose: window.getStageCameraPose(camera) }, "*");
       }
     }
 
@@ -774,7 +775,7 @@
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
           if (window.parent !== window) {
-            window.parent.postMessage({ type: "stage-navigation", stage: "stage11" }, "*");
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage11", moveCamera: true }, "*");
           } else {
             window.location.href = "stage11.html";
           }
@@ -810,6 +811,7 @@
           }
         });
 
+        const renderStage = window.createStageCameraTransition(camera, renderer, scene);
         renderer.setAnimationLoop(() => {
           if (phase === "turning") {
             const amount = Math.min((window.performance.now() - animationStartedAt) / 1050, 1);
@@ -821,10 +823,10 @@
           }
           updateInteractionGuide();
           stageHelp.update(phase === "complete");
-          renderer.render(scene, camera);
+          renderStage();
         });
+        announceStageReady(camera);
       })();
-      announceStageReady();
     }).catch((error) => {
       console.error("Three.js failed to load; the arrowhead-fitting stage could not start.", error);
       errorScreen.classList.add("is-visible");

@@ -17,6 +17,12 @@
   background: #354437;
 }
 
+.is-moving-to-next-stage #complete-screen {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .is-stage-help-running :is(
   #interaction-guide, #straightening-guide, #sanding-guides, #rotation-hint,
   #glue-guide, #action-guide, #positioning-guide, #drilling-guide, #nock-guide,

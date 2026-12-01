@@ -276,6 +276,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-camera-transition.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
@@ -341,9 +342,9 @@
   <script src="assets/stage-pointer.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
-    function announceStageReady() {
+    function announceStageReady(camera) {
       if (window.parent !== window) {
-        window.parent.postMessage({ type: "stage-ready", stage: "stage9" }, "*");
+        window.parent.postMessage({ type: "stage-ready", stage: "stage9", pose: window.getStageCameraPose(camera) }, "*");
       }
     }
 
@@ -496,18 +497,11 @@
         const laidCameraPosition = new THREE.Vector3(0, 4.5, 8.8);
         const laidCameraTarget = new THREE.Vector3(0, 0.95, 0);
         const closeCameraTarget = new THREE.Vector3(arrow.position.x, arrow.position.y + nockCenterY, arrow.position.z);
-        const closeCameraPosition = closeCameraTarget.clone().add(new THREE.Vector3(0, 0.28, 1.75));
+        const closeCameraOffset = new THREE.Vector3(0, 0.28, 1.75);
+        const closeCameraPosition = new THREE.Vector3();
         const cameraTarget = laidCameraTarget.clone();
-        
-        // Mobile portrait mode camera adjustment
-        const isPortraitMobile = window.innerWidth <= 620 && window.innerHeight > window.innerWidth;
-        if (isPortraitMobile) {
-          const aspectRatioDiff = window.innerWidth / window.innerHeight;
-          const desktopAspect = 0.5625;
-          const scaleAdjustment = desktopAspect / aspectRatioDiff;
-          laidCameraPosition.multiplyScalar(1 / scaleAdjustment);
-          closeCameraPosition.multiplyScalar(1 / scaleAdjustment);
-        }
+        const portraitBaseAspect = 0.5625;
+        const wideCloseCameraScale = 1.53;
         
         camera.position.copy(laidCameraPosition);
         camera.lookAt(cameraTarget);
@@ -527,6 +521,14 @@
           const width = Math.max(1, host.clientWidth);
           const height = Math.max(1, host.clientHeight);
           camera.aspect = width / height;
+          const isPortraitMobile = width <= 620 && height > width;
+          const portraitScale = isPortraitMobile ? camera.aspect / portraitBaseAspect : 1;
+          laidCameraPosition.set(0, 4.5, 8.8).multiplyScalar(portraitScale);
+          closeCameraPosition.copy(closeCameraTarget).add(closeCameraOffset)
+            .multiplyScalar(isPortraitMobile ? portraitScale : wideCloseCameraScale);
+          if (phase === "laid") camera.position.copy(laidCameraPosition);
+          else if (phase !== "turning") camera.position.copy(closeCameraPosition);
+          camera.lookAt(cameraTarget);
           camera.updateProjectionMatrix();
           renderer.setSize(width, height, false);
         }
@@ -702,7 +704,7 @@
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
           if (window.parent !== window) {
-            window.parent.postMessage({ type: "stage-navigation", stage: "stage10" }, "*");
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage10", moveCamera: true }, "*");
           } else {
             window.location.href = "stage10.html";
           }
@@ -735,6 +737,7 @@
           }
         });
 
+        const renderStage = window.createStageCameraTransition(camera, renderer, scene);
         renderer.setAnimationLoop(() => {
           if (phase === "turning") {
             const amount = Math.min((window.performance.now() - animationStartedAt) / 1100, 1);
@@ -749,10 +752,10 @@
           camera.lookAt(cameraTarget);
           updateInteractionGuide();
           stageHelp.update(phase === "complete");
-          renderer.render(scene, camera);
+          renderStage();
         });
+        announceStageReady(camera);
       })();
-      announceStageReady();
     }).catch((error) => {
       console.error("Three.js failed to load; the nock-shaping stage could not start.", error);
       errorScreen.classList.add("is-visible");

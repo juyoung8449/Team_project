@@ -92,6 +92,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-camera-transition.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="완성된 화살을 전시하는 회전식 진열대"></div>
@@ -118,9 +119,9 @@
   <script src="assets/stage-pointer.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
-    function announceStageReady() {
+    function announceStageReady(camera) {
       if (window.parent !== window) {
-        window.parent.postMessage({ type: "stage-ready", stage: "stage13" }, "*");
+        window.parent.postMessage({ type: "stage-ready", stage: "stage13", pose: window.getStageCameraPose(camera) }, "*");
       }
     }
 
@@ -297,7 +298,7 @@
       window.addEventListener("resize", resize);
       resize();
       renderer.setAnimationLoop(() => renderer.render(scene, camera));
-      announceStageReady();
+      announceStageReady(camera);
     }).catch((error) => {
       console.error("Three.js failed to load; the exhibition could not start.", error);
       errorScreen.classList.add("is-visible");

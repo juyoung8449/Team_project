@@ -52,6 +52,23 @@
       activeFrame.classList.add("is-active");
       let pendingFrame = null;
       let pendingStage = null;
+      let moveCamera = false;
+      let cameraTimer = 0;
+
+      function showPendingStage() {
+        window.clearTimeout(cameraTimer);
+        cameraTimer = 0;
+        const previousFrame = activeFrame;
+        activeFrame = pendingFrame;
+        saveStage(pendingStage);
+        pendingFrame = null;
+        pendingStage = null;
+        moveCamera = false;
+        activeFrame.classList.add("is-active");
+        previousFrame.classList.remove("is-active");
+        previousFrame.classList.add("is-leaving");
+        window.setTimeout(() => previousFrame.remove(), 600);
+      }
 
       function isValidStage(stage) {
         return typeof stage === "string" && /^stage(?:[1-9]|1[0-3])$/.test(stage);
@@ -88,6 +105,7 @@
           && !pendingFrame
         ) {
           pendingStage = message.stage;
+          moveCamera = message.moveCamera === true && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           pendingFrame = createStageFrame(pendingStage);
           stageHost.appendChild(pendingFrame);
           return;
@@ -99,15 +117,21 @@
           && pendingFrame
           && event.source === pendingFrame.contentWindow
         ) {
-          const previousFrame = activeFrame;
-          activeFrame = pendingFrame;
-          saveStage(pendingStage);
-          pendingFrame = null;
-          pendingStage = null;
-          activeFrame.classList.add("is-active");
-          previousFrame.classList.remove("is-active");
-          previousFrame.classList.add("is-leaving");
-          window.setTimeout(() => previousFrame.remove(), 600);
+          if (cameraTimer) return;
+          if (moveCamera && message.pose) {
+            cameraTimer = window.setTimeout(showPendingStage, 1600);
+            activeFrame.contentWindow.postMessage({
+              type: "stage-camera-move", stage: pendingStage, pose: message.pose
+            }, "*");
+          } else {
+            showPendingStage();
+          }
+          return;
+        }
+
+        if (message.type === "stage-camera-finished" && cameraTimer
+          && message.stage === pendingStage && event.source === activeFrame.contentWindow) {
+          showPendingStage();
         }
       });
       stageHost.appendChild(activeFrame);

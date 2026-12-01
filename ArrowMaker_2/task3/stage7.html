@@ -439,6 +439,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
+  <script src="assets/stage-camera-transition.js"></script>
 </head>
 <body>
   <div id="scene" aria-label="쇠심줄을 대나무에 감는 3D 작업대"></div>
@@ -844,7 +845,7 @@
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
           if (window.parent !== window) {
-            window.parent.postMessage({ type: "stage-navigation", stage: "stage8" }, "*");
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage8", moveCamera: true }, "*");
           } else {
             window.location.href = "stage8.html";
           }
@@ -852,6 +853,7 @@
 
         window.addEventListener("resize", resize);
         resize();
+        const renderStage = window.createStageCameraTransition(camera, renderer, scene);
         renderer.setAnimationLoop(() => {
           const now = performance.now();
           const delta = Math.min(clock.getDelta(), 0.05);
@@ -879,7 +881,7 @@
               finishWrap(animation.index);
             }
           }
-          renderer.render(scene, camera);
+          renderStage();
         });
       })();
       announceStageReady();
