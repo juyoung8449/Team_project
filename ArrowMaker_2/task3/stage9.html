@@ -57,20 +57,19 @@
       animation: guide-pulse 1.7s ease-in-out infinite;
     }
     .guide-dashes { stroke-dasharray: 6 8; }
-    .guide-text {
-      fill: #fff;
-      font: 12px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-      paint-order: stroke;
-      stroke: rgba(13, 20, 18, .8);
-      stroke-width: 3px;
-      stroke-linejoin: round;
+    .carve-guide-arrow {
+      animation: carve-guide-bob 1.15s ease-in-out infinite;
+    }
+    @keyframes carve-guide-bob {
+      0%, 100% { transform: translateY(-12px); }
+      50% { transform: translateY(0); }
     }
     @keyframes guide-pulse {
       0%, 100% { opacity: .58; }
       50% { opacity: 1; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .guide-stroke { animation: none; }
+      .guide-stroke, .carve-guide-arrow { animation: none; }
     }
     #interface { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
     .topbar {
@@ -282,10 +281,10 @@
       </g>
     </g>
     <g id="carve-guide" hidden>
-      <path class="guide-stroke guide-dashes" d="M 130 0 L 12 0"></path>
-      <path class="guide-stroke" d="M 22 -6 L 12 0 L 22 6"></path>
-      <!-- 가이드 텍스트
-      <text class="guide-text" x="130" y="-13" text-anchor="end">가이드를 따라 홈을 파주세요</text>  -->
+      <g class="carve-guide-arrow">
+        <path class="guide-stroke guide-dashes" d="M 0 -62 V 0"></path>
+        <path class="guide-stroke" d="M -7 -9 L 0 0 L 7 -9"></path>
+      </g>
     </g>
   </svg>
   <main id="interface">
@@ -521,7 +520,11 @@
           arrow.updateMatrixWorld(true);
           const point = phase === "laid"
             ? arrow.localToWorld(new THREE.Vector3(0, shaftLength * 0.6, 0))
-            : nockGroup.localToWorld(new THREE.Vector3(cutWidth / 2, nockTop - cutDepth / 2, shaftRadius));
+            : nockGroup.localToWorld(new THREE.Vector3(
+              0,
+              THREE.MathUtils.lerp(nockTop - cutDepth / 2, guideBottom, carveProgress),
+              shaftRadius
+            ));
           point.project(camera);
           const rect = renderer.domElement.getBoundingClientRect();
           const x = rect.left + (point.x + 1) * rect.width / 2;
@@ -592,6 +595,7 @@
           phase = "complete";
           isDragging = false;
           guideGroup.visible = false;
+          updateInteractionGuide();
           completionScreen.classList.add("is-visible");
           updateProgress();
         }
