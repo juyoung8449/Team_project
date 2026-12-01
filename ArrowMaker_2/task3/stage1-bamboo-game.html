@@ -671,6 +671,8 @@
   <script src="assets/stage-help.js?v=position-lock"></script>
 </head>
 <body>
+  <audio id="fire-sfx" src="SFX/fire-crackling.mp3" preload="auto" loop></audio>
+  <audio id="straighten-sfx" src="SFX/bamboo-straighten.wav?v=wood-rattle" preload="auto"></audio>
   <div id="scene" aria-label="3D 화살 공방: 뚝딱뚝딱 만들기 장면"></div>
   <div class="vignette" aria-hidden="true"></div>
   <div id="stage-transition-curtain" aria-hidden="true"></div>
@@ -799,6 +801,10 @@
       const gaugeState = document.getElementById("gauge-state");
       const completeScreen = document.getElementById("complete-screen");
       const fireMarker = document.getElementById("fire-marker");
+      const fireSound = document.getElementById("fire-sfx");
+      fireSound.volume = 0.45;
+      const straightenSound = document.getElementById("straighten-sfx");
+      straightenSound.volume = 0.75;
       const toast = document.getElementById("toast");
 
       const scene = new THREE.Scene();
@@ -1792,8 +1798,25 @@
         return raycaster.ray.intersectPlane(dragPlane, target);
       }
 
+      function playFireSound() {
+        if (phase === "heating" && fireSound.paused) {
+          fireSound.play().catch(() => {});
+        }
+      }
+
+      function stopFireSound() {
+        fireSound.pause();
+        fireSound.currentTime = 0;
+      }
+
+      function stopStraightenSound() {
+        straightenSound.pause();
+        straightenSound.currentTime = 0;
+      }
+
       function beginHeating() {
         phase = "heating";
+        playFireSound();
         updateInteractionGuide();
         heatProgress = 0;
         lastProgressValue = -1;
@@ -1810,6 +1833,7 @@
 
       function beginAlignment() {
         phase = "aligning";
+        stopFireSound();
         phaseClock = 0;
         fireMarker.classList.remove("is-hot");
         alignmentStart.copy(bamboo.position);
@@ -1876,6 +1900,8 @@
 
       function resetGame() {
         phase = "idle";
+        stopFireSound();
+        stopStraightenSound();
         heatProgress = 0;
         phaseClock = 0;
         bendAmount = 1;
@@ -2008,6 +2034,11 @@
       renderer.domElement.addEventListener("pointerup", endDrag);
       renderer.domElement.addEventListener("pointercancel", endDrag);
       renderer.domElement.addEventListener("lostpointercapture", endDrag);
+      window.addEventListener("pointerup", playFireSound);
+      window.addEventListener("pagehide", () => {
+        stopFireSound();
+        stopStraightenSound();
+      });
 
       document.getElementById("retry-button").addEventListener("click", resetGame);
       const nextButton = document.getElementById("next-button");
@@ -2119,6 +2150,8 @@
         hamActionTargetPosition.copy(hamActionContact).sub(jawOffset);
         hamActionClock = 0;
         isHamActionActive = true;
+        straightenSound.currentTime = 0;
+        straightenSound.play().catch(() => {});
       }
 
       function updateHamAction(delta) {
