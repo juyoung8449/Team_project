@@ -11,6 +11,11 @@ const speech = document.getElementById("speech");
 const errorMessage = document.getElementById("loading-error");
 const resultDialog = document.getElementById("result-dialog");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function updateLandscapeScale() {
+  document.documentElement.style.setProperty("--landscape-scale", Math.min(1, innerWidth / 1440, innerHeight / 900));
+}
+updateLandscapeScale();
+window.addEventListener("resize", updateLandscapeScale);
 const stageUI = new StageUI(reducedMotion);
 const helpButton = document.getElementById("help-button");
 const continuationHelpButton = document.getElementById("continuation-help-button");

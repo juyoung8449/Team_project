@@ -509,3 +509,21 @@ dialog .primary-button { font-size: 33px; }
 @media (prefers-reduced-motion: reduce) {
   .heat-arrow line { animation: none; }
 }
+@media (orientation: landscape) and (max-height: 600px) {
+  .stage-heading, .hud-header-actions, .stage-progress-track, .continuation-progress,
+  .help-panel, .continuation-dialogue, .stage-actions, .glue-choices,
+  .continuation-retry, .continuation-actions, .heat-info, .assembly-info,
+  .winding-info, .intro-card, dialog { zoom: var(--landscape-scale, 1); }
+  .stage-progress-track { top: calc(var(--progress-top, 100px) / var(--landscape-scale, 1)); width: 356px; }
+  .stage-panel .early-craft-progress, .continuation-progress:not(.archery-progress), .continuation-progress.archery-progress,
+  .help-panel, .continuation-panel .continuation-dialogue { top: calc(var(--progress-top, 100px) / var(--landscape-scale, 1)); right: 20px; width: 360px; max-height: none; }
+  .stage-panel .heat-info, .stage-panel .assembly-info, .stage-panel .winding-info { width: 460px; max-height: none; }
+  .stage-panel .assembly-info, .stage-panel .winding-info { position: fixed; top: auto; right: auto; bottom: 22px; left: 20px; margin: 0; }
+  .winding-pad { width: 170px; height: 170px; right: calc(20px * var(--landscape-scale, 1)); bottom: calc(115px * var(--landscape-scale, 1)); transform: scale(var(--landscape-scale, 1)); transform-origin: bottom right; }
+  .stage-panel .stage-actions { width: auto; }
+  .intro-panel { justify-content: center; }
+  .intro-card { width: 760px; max-height: none; padding: 22px 28px; }
+  .intro-card h1 { font-size: 45px; }
+  .intro-card > p:not(.eyebrow) { font-size: 28px; }
+  dialog { width: 580px; max-height: calc(100dvh / var(--landscape-scale, 1) - 32px); }
+}

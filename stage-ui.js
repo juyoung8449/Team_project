@@ -39,7 +39,7 @@ class StageUI {
       if (this.track.hidden || !header.getClientRects().length) return;
       const headerBottom = header.getBoundingClientRect().bottom;
       const trackTop = headerBottom + 8;
-      const trackHeight = this.track.getBoundingClientRect().height;
+      const trackHeight = this.track.offsetHeight * (Number.parseFloat(getComputedStyle(this.track).zoom) || 1);
       const root = document.documentElement.style;
       root.setProperty("--progress-top", `${trackTop}px`);
       root.setProperty("--controls-gap", `${trackHeight + 16}px`);
