@@ -508,11 +508,11 @@
     }
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
+  <script src="assets/stage-sfx.js"></script>
   <script defer src="assets/stage-restart.js"></script>
   <script src="assets/stage-help.js"></script>
 </head>
 <body>
-  <audio id="sanding-sfx" src="SFX/bamboo-sanding.wav?v=soft-cloth" preload="auto" loop></audio>
   <div id="scene" aria-label="마디를 다듬는 3D 작업대"></div>
   <div class="vignette" aria-hidden="true"></div>
   <svg id="sanding-guides" aria-hidden="true">
@@ -599,8 +599,7 @@
         "use strict";
 
         const host = document.getElementById("scene");
-        const sandingSound = document.getElementById("sanding-sfx");
-        sandingSound.volume = 0.35;
+        const playSfx = window.createStageSfx({ "bamboo-sanding": 0.35 });
         let lastSandingMotion = -Infinity;
         const sandingGuideLayer = document.getElementById("sanding-guides");
         const sapoGrabGuide = document.getElementById("sapo-grab-guide");
@@ -1227,9 +1226,7 @@
         }
 
         function stopSandingSound() {
-          if (sandingSound.paused) return;
-          sandingSound.pause();
-          sandingSound.currentTime = 0;
+          // No need to stop sanding sound with playSfx
         }
 
         function playSandingStroke(previousX, currentX) {
@@ -1237,14 +1234,10 @@
           const overlaps = Math.max(previousX, currentX) >= bamboo.position.x - reach
             && Math.min(previousX, currentX) <= bamboo.position.x + reach;
           if (!overlaps || Math.abs(sapoTarget.y - bamboo.position.y) > 0.001) {
-            stopSandingSound();
             return;
           }
           lastSandingMotion = performance.now();
-          const playPromise = sandingSound.play();
-          if (playPromise !== undefined) {
-            playPromise.catch(() => {});
-          }
+          playSfx("bamboo-sanding", 50);
         }
 
         function registerSandingCrossings(previousX, currentX) {
@@ -1384,7 +1377,6 @@
         renderer.domElement.addEventListener("pointerup", endSapoDrag);
         renderer.domElement.addEventListener("pointercancel", endSapoDrag);
         renderer.domElement.addEventListener("lostpointercapture", endSapoDrag);
-        window.addEventListener("pagehide", stopSandingSound);
 
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {

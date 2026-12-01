@@ -1187,7 +1187,6 @@
           timingGame.hidden = true;
           cutHelp.hidden = true;
           instruction.textContent = "대나무를 재단하고 있어요.";
-          playSfx("bamboo-cut");
         }
 
         function applyCut() {
@@ -1198,6 +1197,7 @@
           cutMarker.visible = false;
           side.offcut.visible = true;
           cutApplied = true;
+          playSfx("bamboo-cut");
         }
 
         function updateCut(timestamp) {

@@ -23,7 +23,7 @@
   const button = document.createElement("button");
   button.className = "stage-restart";
   button.type = "button";
-  button.textContent = "처음 단계부터";
+  button.textContent = "처음으로";
   controls.appendChild(button);
 
   button.addEventListener("click", () => {

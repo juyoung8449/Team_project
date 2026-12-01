@@ -30,13 +30,20 @@
       const now = performance.now();
       if (now - clip.lastPlayed < minimumInterval) return;
       clip.lastPlayed = now;
-      clip.audio.currentTime = 0;
       
-      const playPromise = clip.audio.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(error => {
-          console.error(`Error playing sound "${name}":`, error);
-        });
+      try {
+        clip.audio.currentTime = 0;
+        const playPromise = clip.audio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(error => {
+            // NotAllowedError는 모바일에서 사용자 상호작용 필요 시 발생
+            if (error.name !== "NotAllowedError") {
+              console.error(`Error playing sound "${name}":`, error);
+            }
+          });
+        }
+      } catch (error) {
+        console.error(`Error playing sound "${name}":`, error);
       }
     };
   };

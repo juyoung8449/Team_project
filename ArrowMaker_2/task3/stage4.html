@@ -1027,7 +1027,7 @@
           for (let offset = -1; offset <= 1; offset += 1) {
             const index = (center + offset + paintSegmentCount) % paintSegmentCount;
             if (!area.segments[index].visible) {
-              playSfx("ink-brush", 210);
+              playSfx("ink-brush", 100);
               area.segments[index].visible = true;
               area.painted += 1;
             }

@@ -667,11 +667,11 @@
     }
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
+  <script src="assets/stage-sfx.js"></script>
   <script defer src="assets/stage-restart.js"></script>
   <script src="assets/stage-help.js?v=position-lock"></script>
 </head>
 <body>
-  <audio id="fire-sfx" src="SFX/fire-crackling.mp3?v=fire-loop" preload="auto" loop></audio>
   <audio id="straighten-sfx" src="SFX/bamboo-straighten.wav?v=short-rattle" preload="auto"></audio>
   <div id="scene" aria-label="3D 화살 공방: 뚝딱뚝딱 만들기 장면"></div>
   <div class="vignette" aria-hidden="true"></div>
@@ -801,11 +801,38 @@
       const gaugeState = document.getElementById("gauge-state");
       const completeScreen = document.getElementById("complete-screen");
       const fireMarker = document.getElementById("fire-marker");
-      const fireSound = document.getElementById("fire-sfx");
-      fireSound.volume = 0.45;
       const straightenSound = document.getElementById("straighten-sfx");
       straightenSound.volume = 0.75;
       const toast = document.getElementById("toast");
+      
+      // Create fire sound using HTML5 Audio for MP3 compatibility
+      let fireSound = null;
+      
+      async function initializeFireSound() {
+        try {
+          fireSound = new Audio("SFX/fire-crackling.mp3?v=fire-loop");
+          fireSound.loop = true;
+          fireSound.volume = 0.45;
+          fireSound.preload = "auto";
+          
+          // Trigger load
+          fireSound.load();
+        } catch (error) {
+          console.error("Failed to initialize fire sound:", error);
+        }
+      }
+        } catch (error) {
+          console.error("Failed to initialize fire sound:", error);
+          // Fallback to HTML5 audio
+          const fallbackAudio = new Audio("SFX/bamboo-sanding.wav?v=fire-loop");
+          fallbackAudio.loop = true;
+          fallbackAudio.volume = 0.45;
+          fireSound = fallbackAudio;
+        }
+      }
+      
+      // Initialize fire sound
+      initializeFireSound();
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x17211e);
@@ -1799,20 +1826,24 @@
       }
 
       function playFireSound() {
-        if (phase === "heating") {
-          fireSound.currentTime = 0;
-          const playPromise = fireSound.play();
-          if (playPromise !== undefined) {
-            playPromise.catch(error => {
-              console.error("Fire sound play error:", error);
-            });
+        if (phase === "heating" && fireSound) {
+          if (fireSound.paused) {
+            fireSound.currentTime = 0;
+            const playPromise = fireSound.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(error => {
+                console.error("Fire sound play error:", error);
+              });
+            }
           }
         }
       }
 
       function stopFireSound() {
-        fireSound.pause();
-        fireSound.currentTime = 0;
+        if (fireSound) {
+          fireSound.pause();
+          fireSound.currentTime = 0;
+        }
       }
 
       function stopStraightenSound() {
