@@ -671,7 +671,7 @@
   <script src="assets/stage-help.js?v=position-lock"></script>
 </head>
 <body>
-  <audio id="fire-sfx" src="SFX/fire-crackling.mp3" preload="auto" loop></audio>
+  <audio id="fire-sfx" src="SFX/fire-crackling.mp3?v=fire-loop" preload="auto" loop></audio>
   <audio id="straighten-sfx" src="SFX/bamboo-straighten.wav?v=short-rattle" preload="auto"></audio>
   <div id="scene" aria-label="3D 화살 공방: 뚝딱뚝딱 만들기 장면"></div>
   <div class="vignette" aria-hidden="true"></div>
@@ -1799,8 +1799,14 @@
       }
 
       function playFireSound() {
-        if (phase === "heating" && fireSound.paused) {
-          fireSound.play().catch(() => {});
+        if (phase === "heating") {
+          fireSound.currentTime = 0;
+          const playPromise = fireSound.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(error => {
+              console.error("Fire sound play error:", error);
+            });
+          }
         }
       }
 

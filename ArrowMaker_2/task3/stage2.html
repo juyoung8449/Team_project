@@ -1241,7 +1241,10 @@
             return;
           }
           lastSandingMotion = performance.now();
-          if (sandingSound.paused) sandingSound.play().catch(() => {});
+          const playPromise = sandingSound.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {});
+          }
         }
 
         function registerSandingCrossings(previousX, currentX) {
