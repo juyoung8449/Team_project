@@ -520,13 +520,12 @@
           const portraitScale = width <= 620 && height > width ? camera.aspect / 0.5625 : 1;
           laidCameraPosition.set(0, 4.5, 8.8).multiplyScalar(portraitScale);
 
-          const workStart = initialHeadPosition - arrowheadLength;
-          const workEnd = shaftLength + nockLength;
-          const portraitWorkCenter = (workStart + workEnd) / 2 + 0.18;
+          const jointCenter = (initialHeadPosition + droppedHeadPosition) / 2;
           const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-          const closeDistance = usePortraitCloseView ? (workEnd - workStart) / (2 * halfView * 0.86) : 1.95;
+          const closeDistance = usePortraitCloseView ? 0.74 / halfView : 1.95;
           const closeHeight = usePortraitCloseView ? closeDistance * 0.22 : 0.3;
-          closeCameraTarget.x = arrow.position.x + (usePortraitCloseView ? portraitWorkCenter : -0.6);
+          closeCameraTarget.x = arrow.position.x + (usePortraitCloseView ? jointCenter : -0.6);
+          closeCameraTarget.y = arrow.position.y + (usePortraitCloseView ? 0 : 0.08);
           closeCameraPosition.copy(closeCameraTarget).add(new THREE.Vector3(0, closeHeight, closeDistance));
 
           if (phase === "laid") {
