@@ -79,13 +79,41 @@
       animation: sanding-guide-pulse 1.65s ease-in-out infinite;
     }
 
+    #sapo-grab-guide[hidden] { display: none; }
+
+    #sapo-grab-icon path {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sapo-guide-pulse 1.65s ease-in-out infinite;
+    }
+
+    #sapo-grab-label {
+      fill: #fff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    #sapo-grab-icon path, #sapo-grab-label {
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, .45));
+    }
+
+    @keyframes sapo-guide-pulse {
+      0%, 100% { transform: scale(.82); }
+      50% { transform: scale(1.12); }
+    }
+
     @keyframes sanding-guide-pulse {
       0%, 100% { opacity: .58; }
       50% { opacity: 1; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .sanding-guide-ring { animation: none; }
+      .sanding-guide-ring, #sapo-grab-icon path { animation: none; }
     }
 
     #interface {
@@ -486,7 +514,18 @@
 <body>
   <div id="scene" aria-label="마디를 다듬는 3D 작업대"></div>
   <div class="vignette" aria-hidden="true"></div>
-  <svg id="sanding-guides" aria-hidden="true"></svg>
+  <svg id="sanding-guides" aria-hidden="true">
+    <g id="sapo-grab-guide" hidden>
+      <svg id="sapo-grab-icon" width="40" height="46" viewBox="34 18 40 46">
+        <path d="M 45 42 V 25 A 3 3 0 0 1 51 25 V 35
+          C 52 32 56 32 57 35 C 59 32 63 33 63 36
+          C 66 34 69 36 69 40 V 46 C 69 54 64 59 56 59
+          H 52 C 47 59 45 57 43 53 L 39 46
+          C 37 42 41 40 44 43 Z"></path>
+      </svg>
+      <text id="sapo-grab-label" text-anchor="middle">사포를 잡아주세요!</text>
+    </g>
+  </svg>
 
   <main id="interface">
     <header class="topbar">
@@ -560,6 +599,9 @@
 
         const host = document.getElementById("scene");
         const sandingGuideLayer = document.getElementById("sanding-guides");
+        const sapoGrabGuide = document.getElementById("sapo-grab-guide");
+        const sapoGrabIcon = document.getElementById("sapo-grab-icon");
+        const sapoGrabLabel = document.getElementById("sapo-grab-label");
         const instruction = document.getElementById("instruction");
         const nodeCountLabel = document.getElementById("node-count");
         const progressFill = document.getElementById("progress-fill");
@@ -696,6 +738,7 @@
         let sandingGuidesVisible = true;
         let phase = "playing";
         let isSapoDragging = false;
+        let hasGrabbedSapo = false;
         let hasSapoBeenDragged = false;
         let sapoBendAmount = 0;
         function makeBambooCurve() {
@@ -903,10 +946,15 @@
         );
         const cameraFrameWidth = 5.3;
         const cameraPitch = THREE.MathUtils.degToRad(18);
+        const portraitLayout = window.matchMedia("(max-width: 620px) and (orientation: portrait)");
+        const portraitFocusX = (
+          bamboo.position.x - bambooLength / 2 + sandingStart.x + SANDING_WIDTH / 2
+        ) / 2 + 0.06;
 
         function resize() {
           const width = Math.max(1, host.clientWidth);
           const height = Math.max(1, host.clientHeight);
+          cameraFocus.x = portraitLayout.matches ? portraitFocusX : bamboo.position.x - 0.5;
           camera.aspect = width / height;
           camera.fov = camera.aspect < 0.8 ? 52 : 36;
           const halfHorizontalFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
@@ -958,6 +1006,24 @@
               `translate(${(guideScreenPosition.x * 0.5 + 0.5) * host.clientWidth} ${(1 - (guideScreenPosition.y * 0.5 + 0.5)) * host.clientHeight})`
             );
           }
+        }
+
+        function updateSapoGrabGuide() {
+          const visible = phase === "playing" && !hasGrabbedSapo;
+          sapoGrabGuide.toggleAttribute("hidden", !visible);
+          if (!visible) return;
+
+          camera.updateMatrixWorld(true);
+          sapo.getWorldPosition(guideWorldPosition);
+          guideScreenPosition.copy(guideWorldPosition).project(camera);
+          const x = (1 + guideScreenPosition.x) * host.clientWidth / 2;
+          const y = (1 - guideScreenPosition.y) * host.clientHeight / 2;
+          guideWorldPosition.y -= SANDING_HEIGHT / 2;
+          const bottom = (1 - guideScreenPosition.copy(guideWorldPosition).project(camera).y) * host.clientHeight / 2;
+          sapoGrabIcon.setAttribute("x", x - 20);
+          sapoGrabIcon.setAttribute("y", y - 23);
+          sapoGrabLabel.setAttribute("x", THREE.MathUtils.clamp(x, 50, host.clientWidth - 50));
+          sapoGrabLabel.setAttribute("y", bottom + 16);
         }
 
         function updateProgress() {
@@ -1213,6 +1279,7 @@
           sandingGuideLayer.classList.remove("is-hidden");
           sandingFades.length = 0;
           isSapoDragging = false;
+          hasGrabbedSapo = false;
           hasSapoBeenDragged = false;
           sapoBendAmount = 0;
           sapoTarget.x = sandingStart.x;
@@ -1242,6 +1309,7 @@
           const point = raycaster.ray.intersectPlane(dragPlane, pointerWorld);
           if (!point) return;
           isSapoDragging = true;
+          hasGrabbedSapo = true;
           dragOffset.set(sapoTarget.x - point.x, 0, sapoTarget.z - point.z);
           for (const spot of sandingDetails) {
             spot.userData.lastSandingSide = Math.sign(
@@ -1340,6 +1408,7 @@
             }
           }
           if (sandingGuidesVisible) updateSandingGuides();
+          updateSapoGrabGuide();
           updateBambooDust(delta);
           stageHelp.update(phase === "complete");
           renderer.render(scene, camera);
