@@ -1089,7 +1089,8 @@
             }
           } else if (event.pointerId === dragPointerId && dragMode === "rotate") {
             const deltaX = event.clientX - previousPointerX;
-            const rotation = (event.pointerType === "mouse" ? -deltaX : deltaX) * 0.02;
+            // 위에서 내려다보는 구도에서는 대나무의 +Z 방향이 화면 왼쪽이다.
+            const rotation = -deltaX * 0.02;
             previousPointerX = event.clientX;
             if (rotation !== 0) hasRotated = true;
             const steps = Math.max(1, Math.ceil(Math.abs(rotation) / (segmentAngle / 2)));
