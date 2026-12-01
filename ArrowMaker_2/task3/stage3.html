@@ -423,7 +423,7 @@
     <section class="intro" aria-live="polite">
       <p class="eyebrow">STAGE 03 &nbsp; / &nbsp; CUTTING</p>
       <h1>타이밍을 맞춰<br><em>대나무를 재단하세요</em></h1>
-      <p id="instruction">실선이 두 점선 사이에 들어오면 원을 눌러주세요.</p>
+      <p id="instruction">실선이 두 점선 사이에 들어오면 화면을 눌러주세요.</p>
       <div class="gesture-note">
         <span class="cut-icon" aria-hidden="true">✂</span>
         <span id="cut-side">오른쪽 끝을 재단하세요</span>
@@ -1148,7 +1148,7 @@
           cutSide.textContent = `${sides[currentSide].name} 끝을 재단하세요`;
           timingButton.setAttribute("aria-label", `타이밍에 맞춰 ${sides[currentSide].name} 대나무 재단`);
           timingGame.hidden = false;
-          instruction.textContent = "실선이 두 점선 사이에 들어오면 원을 눌러주세요.";
+          instruction.textContent = "실선이 두 점선 사이에 들어오면 화면을 눌러주세요.";
           positionTimingGame();
           resetIdleTimer();
         }
@@ -1247,8 +1247,9 @@
           startTiming(performance.now());
         }
 
-        timingButton.addEventListener("click", () => {
+        document.addEventListener("click", (event) => {
           if (phase !== "playing") return;
+          if (event.target.closest("#cut-help, .stage-controls, .orientation-notice")) return;
           const radius = Number(timingRing.getAttribute("r"));
           if (isInTimingRange(radius)) {
             startCut();

@@ -1013,28 +1013,33 @@
         window.addEventListener("resize", resize);
         resize();
         updateProgress();
-        let helpPaintClock = 0;
         const stageHelp = window.createStageHelp({
           canvas: renderer.domElement,
           camera,
           anchor: bamboo,
           point: new THREE.Vector3(),
+          verticalPosition: 0.375,
+          resetTimerOnInput: false,
           task: () => phase === "playing" ? phase : null,
           progress: () => paintAreas.reduce((sum, area) => sum + area.painted, 0),
           advance(delta) {
             if (phase !== "playing") return;
-            helpPaintClock += delta;
-            if (helpPaintClock < 0.055) return;
-            helpPaintClock = 0;
-            const area = paintAreas[currentSide];
-            const next = area.segments.findIndex((segment) => !segment.visible);
-            if (next !== -1) {
-              bamboo.rotation.x = -next * segmentAngle;
-              area.segments[next].visible = true;
-              area.painted += 1;
+            muk.updateMatrixWorld(true);
+            mukTip.set(mukAsset.length / 2, 0, 0).applyMatrix4(muk.matrixWorld);
+            targetMukPosition.copy(muk.position);
+            targetMukPosition.x += bamboo.position.x + paintCenters[currentSide] - mukTip.x;
+            targetMukPosition.z += bamboo.position.z - mukTip.z;
+
+            const distance = muk.position.distanceTo(targetMukPosition);
+            const travel = delta * 1.4;
+            if (distance > travel) {
+              muk.position.lerp(targetMukPosition, travel / distance);
+              return;
             }
-            if (area.painted === paintSegmentCount) finishPaintArea();
-            else updateProgress();
+
+            muk.position.copy(targetMukPosition);
+            bamboo.rotation.x -= Math.min(delta * 3, segmentAngle / 2);
+            paintAtMukTip();
           }
         });
 
@@ -1064,7 +1069,7 @@
           guideBandMaterial.opacity = 0.12 + 0.16 * pulse;
           guideMaterial.opacity = 0.58 + 0.42 * pulse;
           updateRotationHint();
-          stageHelp.update(phase === "complete");
+          stageHelp.update(phase === "complete", phase === "transition");
           renderer.render(scene, camera);
         });
       })();

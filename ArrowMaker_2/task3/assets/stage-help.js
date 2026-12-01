@@ -1,6 +1,8 @@
 "use strict";
 
-window.createStageHelp = function ({ canvas, camera, anchor, point, task, progress, advance }) {
+window.createStageHelp = function ({
+  canvas, camera, anchor, point, verticalPosition, resetTimerOnInput = true, task, progress, advance
+}) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "stage-help";
@@ -26,7 +28,7 @@ window.createStageHelp = function ({ canvas, camera, anchor, point, task, progre
   }
 
   function noteInput() {
-    lastInput = performance.now();
+    if (resetTimerOnInput) lastInput = performance.now();
   }
 
   for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) {
@@ -94,9 +96,11 @@ window.createStageHelp = function ({ canvas, camera, anchor, point, task, progre
       anchor.getWorldPosition(point).project(camera);
       const rect = canvas.getBoundingClientRect();
       const x = rect.left + (point.x + 1) * rect.width / 2;
-      const y = rect.top + (1 - point.y) * rect.height / 2;
+      const y = verticalPosition === undefined
+        ? rect.top + (1 - point.y) * rect.height / 2 - 42
+        : rect.top + rect.height * verticalPosition;
       button.style.left = `${Math.max(54, Math.min(innerWidth - 54, x))}px`;
-      button.style.top = `${Math.max(42, Math.min(innerHeight - 16, y - 42))}px`;
+      button.style.top = `${Math.max(42, Math.min(innerHeight - 16, y))}px`;
     }
   };
 };
