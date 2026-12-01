@@ -9,6 +9,7 @@ class ContinuationGame {
     this.canvas = workshop.renderer.domElement;
     this.scene = workshop.scene;
     this.retryButton = document.getElementById("continuation-retry");
+    this.drawReleaseMessageTimer = null;
     this.steps = [
       ["활 몸체 다듬기", "자귀로 활 몸체를 좌우로 문질러 매끄럽게 다듬어 봐!", "wipe_lr"],
       ["소힘줄에 풀 먹이기", "소힘줄을 위에서 아래로 5번 빗어 내려줘!", "comb_down"],
@@ -39,6 +40,9 @@ class ContinuationGame {
           const percent = Math.round(value * 100);
           document.getElementById("power-value").textContent = `${percent}%`;
           document.getElementById("power-meter").value = percent;
+          const panel = document.getElementById("archery-ui");
+          panel.style.setProperty("--power-position", `${Math.max(0, Math.min(100, value * 100))}%`);
+          panel.classList.toggle("power-in-range", value >= .55 && value <= .85);
         },
         setDialogue: (text) => { document.getElementById("continuation-text").textContent = text; }
       }
@@ -48,6 +52,7 @@ class ContinuationGame {
     document.getElementById("retry-archery").addEventListener("click", () => this.outro.restart());
     document.getElementById("next-ceremony").addEventListener("click", () => this.outro.startCeremony());
     this.retryButton.addEventListener("click", () => this.retryStep());
+    this.drawReleaseMessageTimer = null;
     this.canvas.addEventListener("pointerdown", (event) => this.pointerStart(event));
     this.canvas.addEventListener("pointermove", (event) => this.pointerMove(event));
     this.canvas.addEventListener("pointerup", (event) => this.pointerEnd(event));
@@ -61,6 +66,8 @@ class ContinuationGame {
     this.workshop.continuationActive = true;
     this.workshop.transition = null;
     this.workshop.world.visible = false;
+    this.bow.group.visible = false;
+    this.bow.setStep("STEP_1");
     this.bow.group.visible = true;
     this.scene.background = new THREE.Color("#e9d8bd");
     this.panel.hidden = false;
@@ -69,6 +76,7 @@ class ContinuationGame {
   }
 
   setStep(index) {
+    this.clearDrawReleaseMessage();
     setHelpOpen(false);
     document.getElementById("continuation-dialogue").hidden = true;
     this.preparingStage = false;
@@ -88,10 +96,10 @@ class ContinuationGame {
     document.getElementById("stage-rule-text").hidden = true;
     document.getElementById("heat-rules").hidden = true;
     document.getElementById("winding-status").hidden = true;
-    document.getElementById("continuation-meter-label").textContent = index === 7 ? "시위 유지" : index === 4 ? "끈 감기" : "제작 진행도";
+    document.getElementById("continuation-meter-label").textContent = index === 7 ? "시위 유지 (4초)" : index === 4 ? "끈 감기" : "제작 진행도";
     const timer = document.getElementById("continuation-time");
-    timer.hidden = index !== 4;
-    timer.textContent = "10.0초";
+    timer.hidden = index !== 4 && index !== 7;
+    timer.textContent = index === 7 ? "0.0초 / 4.0초" : "10.0초";
     const count = document.getElementById("continuation-count");
     count.hidden = index !== 4;
     count.textContent = "0 / 30회";
@@ -104,11 +112,6 @@ class ContinuationGame {
       const aspectScale = Math.min(this.camera.aspect, 1);
       const workFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(baseFov / 2) / aspectScale));
       this.moveCamera(this.workshop.workPosition.clone(), this.workshop.workTarget.clone(), workFov);
-      if (index === 0) {
-        this.preparingStage = true;
-        this.bow.startStageSevenPrep();
-        return;
-      }
       this.retryButton.disabled = false;
       this.bow.setStep(this.state);
       this.guide.hand.scale.setScalar(index === 3 || index === 4 ? .5 : 1);
@@ -131,6 +134,13 @@ class ContinuationGame {
     document.getElementById("continuation-value").textContent = `${percent}%`;
     document.getElementById("continuation-meter").value = percent;
     stageUI.updateProgress(this.index + 7, this.index + 6, percent);
+  }
+
+  clearDrawReleaseMessage() {
+    window.clearTimeout(this.drawReleaseMessageTimer);
+    this.drawReleaseMessageTimer = null;
+    document.getElementById("continuation-dialogue").hidden = true;
+    document.getElementById("continuation-progress").hidden = false;
   }
 
   updateWindingHud() {
@@ -163,6 +173,7 @@ class ContinuationGame {
 
   finishInteraction() {
     this.pointerDown = false;
+    this.clearDrawReleaseMessage();
     this.retryButton.disabled = true;
     this.guide.playGesture(null);
     this.hwarang.setExpression("happy");
@@ -176,6 +187,7 @@ class ContinuationGame {
       return;
     }
     if (this.bow.cutscene || this.cameraMove) return;
+    if (this.state === "STEP_8") this.clearDrawReleaseMessage();
     this.guide.setInteracting(true);
     const point = this.bow.pick(event, this.camera, this.canvas);
     if (this.state === "STEP_5") {
@@ -213,10 +225,28 @@ class ContinuationGame {
     if (this.outro.phase === "charging") this.outro.cancelCharge();
     else if (this.outro.phase === "idle") {
       this.pointerDown = false;
+      const releasedDrawEarly = this.state === "STEP_8" && this.bow.drawHoldActive && this.bow.drawPointerHeld;
       this.bow.endInteraction();
       this.setProgress(this.bow.progress);
+      if (releasedDrawEarly) this.showDrawReleaseMessage();
       if (!this.bow.cutscene) this.guide.setInteracting(false);
     }
+  }
+
+  showDrawReleaseMessage() {
+    const dialogue = document.getElementById("continuation-dialogue");
+    const progress = document.getElementById("continuation-progress");
+    window.clearTimeout(this.drawReleaseMessageTimer);
+    this.setProgress(0);
+    document.getElementById("continuation-time").textContent = "0.0초 / 4.0초";
+    document.getElementById("continuation-text").textContent = "4초 동안 끝까지 당기고 있어야 해!";
+    progress.hidden = true;
+    dialogue.hidden = false;
+    this.drawReleaseMessageTimer = window.setTimeout(() => {
+      if (this.state !== "STEP_8" || this.outro.phase !== "idle") return;
+      dialogue.hidden = true;
+      progress.hidden = false;
+    }, 2200);
   }
 
   setMode(mode) {
@@ -288,7 +318,11 @@ class ContinuationGame {
       document.getElementById("continuation-time").textContent = `${Math.max(0, this.bow.windingRemaining).toFixed(1)}초`;
     }
     this.updateWindingHud();
-    if (this.state === "STEP_8" && this.bow.drawHoldActive) this.setProgress(this.bow.progress);
+    if (this.state === "STEP_8") {
+      const elapsed = this.bow.drawHoldActive ? this.bow.drawHoldElapsed : 0;
+      document.getElementById("continuation-time").textContent = `${elapsed.toFixed(1)}초 / 4.0초`;
+      if (this.bow.drawHoldActive) this.setProgress(this.bow.progress);
+    }
     if (this.bow.windingFailed) {
       this.bow.windingFailed = false;
       this.pointerDown = false;

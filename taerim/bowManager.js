@@ -376,7 +376,7 @@ class BowManager {
       if (pullProgress >= .98 && onTarget) {
         this.drawHoldActive = true;
         this.drawAmount = 1;
-        this.progress = .5 + .5 * clamp(this.drawHoldElapsed / (DRAW_HOLD_DURATION_MS / 1000), 0, 1);
+        this.progress = clamp(this.drawHoldElapsed / (DRAW_HOLD_DURATION_MS / 1000), 0, 1);
       } else {
         this.drawHoldActive = false;
         this.drawHoldElapsed = 0;
@@ -514,7 +514,7 @@ class BowManager {
     }
     if (this.state === 'STEP_8' && this.drawHoldActive && this.drawPointerHeld && !this.cutscene) {
       this.drawHoldElapsed += delta;
-      this.progress = .5 + .5 * clamp(this.drawHoldElapsed / (DRAW_HOLD_DURATION_MS / 1000), 0, 1);
+      this.progress = clamp(this.drawHoldElapsed / (DRAW_HOLD_DURATION_MS / 1000), 0, 1);
       if (this.progress >= 1) return true;
     }
     return false;

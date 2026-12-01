@@ -10,6 +10,7 @@ const HEAT_MOVE_GAP_MS = 200;
 const BENDING_WIDTH_SCALE = 0.5;
 const FORM_POSITIONS = [-0.68, 0.5];
 const FORM_RADIUS = 0.07;
+const BAKED_BAMBOO_COLOR = new THREE.Color(0xb77a43);
 
 class BambooBendingGame {
   constructor(workshop, onChange, onComplete) {
@@ -80,8 +81,9 @@ class BambooBendingGame {
     this.workshop.colorBambooOchre(this.geometry);
     this.materials = [this.workshop.bambooOchreMaterial(), this.workshop.bambooOchreMaterial()];
     this.unheatedColor = new THREE.Color(BAMBOO_IVORY_OCHRE_COLOR);
-    this.heatedColor = new THREE.Color(0xff4930);
+    this.heatedColor = BAKED_BAMBOO_COLOR.clone();
     this.cooledColor = new THREE.Color(BAMBOO_IVORY_OCHRE_COLOR);
+    this.bakedColor = BAKED_BAMBOO_COLOR.clone();
     this.parts = [0, 1].map((zone) => {
       const chips = this.source.filter((chip) => zone === 0 ? chip.x < 0 : chip.x >= 0);
       const mesh = new THREE.InstancedMesh(this.geometry, this.materials[zone], chips.length);
@@ -111,6 +113,13 @@ class BambooBendingGame {
     this.marker.rotation.x = -Math.PI / 2;
     this.marker.renderOrder = 3;
     this.wood.add(this.marker);
+    this.heatTargetRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.09, 0.012, 8, 40),
+      new THREE.MeshBasicMaterial({ color: 0xff9b35, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })
+    );
+    this.heatTargetRing.renderOrder = 6;
+    this.heatTargetRing.visible = false;
+    this.wood.add(this.heatTargetRing);
     const hitMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     this.hitbox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.3, 2.1), hitMaterial);
     this.wood.add(this.hitbox);
@@ -211,6 +220,8 @@ class BambooBendingGame {
     this.wireStrands.forEach((wire) => { wire.visible = false; });
     this.marker.visible = true;
     this.materials.forEach((material) => material.color.copy(this.unheatedColor));
+    this.materials.forEach((material) => { material.roughness = 0.7; });
+    this.heatTargetRing.visible = false;
     this.updatePose();
     this.emit();
   }
@@ -265,6 +276,9 @@ class BambooBendingGame {
     const markerCurve = this.curveAt(markerS);
     this.marker.position.set(markerCurve.x, BAMBOO_THICKNESS / 2 + 0.015, markerCurve.z);
     this.marker.rotation.y = markerCurve.angle;
+    this.heatTargetRing.position.set(markerCurve.x, BAMBOO_THICKNESS / 2 + 0.025, markerCurve.z);
+    const tangent = new THREE.Vector3(Math.sin(markerCurve.angle), 0, Math.cos(markerCurve.angle));
+    this.heatTargetRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
   }
 
   isNearFire() {
@@ -281,6 +295,7 @@ class BambooBendingGame {
     this.heat = Math.min(HEAT_LIMIT_SECONDS, this.heat + elapsed / 1000);
     this.materials[this.zone].color.lerpColors(this.unheatedColor, this.heatedColor,
       Math.min(this.heat / HEAT_MAX_SUCCESS_SECONDS, 1));
+    this.materials[this.zone].roughness = THREE.MathUtils.lerp(0.7, 0.46, Math.min(this.heat / HEAT_MAX_SUCCESS_SECONDS, 1));
   }
 
   finishHeating() {
@@ -294,11 +309,13 @@ class BambooBendingGame {
     }
     this.state = "animating";
     this.marker.visible = false;
+    this.heatTargetRing.visible = false;
     this.animation = {
       kind,
       zone: this.zone,
       start: performance.now(),
       progress: 0,
+      startColor: this.materials[this.zone].color.clone(),
       baseX: this.wood.position.x,
       startPosition: this.zone === 1 ? this.wood.position.clone() : null,
       targetPosition: this.zone === 1 ? new THREE.Vector3(0, 1.5, 0) : null
@@ -339,6 +356,13 @@ class BambooBendingGame {
     this.fireLight.intensity = 2.8 + Math.sin(effectTime / 170) * 0.4;
     const nearFire = this.state === "ready" && this.isNearFire();
     this.heatZone.visible = this.state === "ready";
+    this.heatTargetRing.visible = this.state === "ready" && !this.results[this.zone];
+    if (this.heatTargetRing.visible) {
+      const pulse = 0.5 + 0.5 * Math.sin(effectTime / 210);
+      this.heatTargetRing.scale.setScalar(1 + pulse * 0.18);
+      this.heatTargetRing.material.opacity = 0.58 + pulse * 0.38;
+      this.heatTargetRing.material.color.setHex(nearFire ? 0xffdf62 : 0xff9630);
+    }
     this.heatZoneFill.opacity = nearFire ? 0.32 : 0.16;
     this.heatZoneBorder.opacity = nearFire ? 1 : 0.65 + Math.sin(effectTime / 400) * 0.12;
     this.heatZoneBorder.color.setHex(nearFire ? 0xffef76 : 0xff9b35);
@@ -353,10 +377,15 @@ class BambooBendingGame {
     animation.progress = progress * progress * (3 - 2 * progress);
     if (animation.kind === "success") {
       this.bends[animation.zone] = animation.progress;
+      this.materials[animation.zone].color.lerpColors(animation.startColor, this.bakedColor, animation.progress);
+      this.materials[animation.zone].roughness = THREE.MathUtils.lerp(0.46, 0.54, animation.progress);
       this.updatePose();
       if (animation.zone === 1) this.wood.position.lerpVectors(animation.startPosition, animation.targetPosition, animation.progress);
     } else if (animation.kind === "cooling") {
-      this.materials.forEach((material, index) => material.color.lerpColors(animation.colors[index], this.cooledColor, animation.progress));
+      this.materials.forEach((material, index) => {
+        const target = this.results[index]?.kind === "success" ? this.bakedColor : this.cooledColor;
+        material.color.lerpColors(animation.colors[index], target, animation.progress);
+      });
     } else if (animation.kind === "under") {
       this.wood.position.x = animation.baseX + Math.sin(progress * Math.PI * 4) * (1 - progress) * 0.15;
     } else if (animation.kind === "over") {

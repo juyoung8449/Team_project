@@ -53,7 +53,7 @@ let heatOverlayLayout = null;
 
 const earlyInstructions = [
   "대나무 양쪽 가이드선을 처음부터 끝까지 따라 그어 완성해 봐.",
-  "대나무 상단을 불꽃 위로 끌어올려 좌우로 흔들어 구워봐!",
+  "표시된 상단 부분을 상단 불꽃 위로 올려 좌우로 흔들어 구워봐!",
   "점선을 따라 물소뿔 양끝을 드래그해 다듬어 봐.",
   "10초 안에 화면을 50번 빠르게 터치해 부품을 결합해.",
   "각궁에 맞는 풀을 고르고 두 부품 위를 붓으로 칠해 봐.",
@@ -62,8 +62,8 @@ const earlyInstructions = [
 
 function bendingInstruction(zone) {
   return zone === 0
-    ? "대나무 상단을 불꽃 위로 끌어올려 좌우로 흔들어 구워봐!"
-    : "대나무 하단을 불꽃 위로 끌어올려 좌우로 흔들어 구워봐!";
+    ? "대나무의 표시된 상단 부분을 상단 불꽃 위로 올려 좌우로 흔들어 구워봐!"
+    : "대나무의 표시된 하단 부분을 하단 불꽃 위로 올려 좌우로 흔들어 구워봐!";
 }
 
 function showEarlyIntro(number, onConfirm) {
@@ -104,7 +104,7 @@ function updateStatus(state) {
   document.getElementById("winding-status").hidden = !canWind;
   document.getElementById("stage-rule-text").textContent = state.stage === 1
     ? "양쪽 가이드선을 처음부터 끝까지 따라가서 진행도 100%를 채워."
-    : state.stage === 2 ? `각 부분을 ${HEAT_MIN_SECONDS}~${HEAT_MAX_SUCCESS_SECONDS}초 가열해. 손을 떼도 시간이 남아 있고, 적정 시간에 놓거나 불에서 빼기 버튼을 누르면 판정돼.`
+    : state.stage === 2 ? `표시된 상단과 하단을 각각 ${HEAT_MIN_SECONDS}~${HEAT_MAX_SUCCESS_SECONDS}초씩 불꽃 위에서 좌우로 흔들어 구워. 손을 떼면 시간이 멈춰.`
       : state.stage === 3 ? "점선을 따라 물소뿔 양끝을 드래그해 다듬어 봐."
         : state.stage === 4 ? `${ASSEMBLY_SECONDS}초 안에 ${ASSEMBLY_TARGET}번 터치해.`
           : state.stage === 5 ? "각궁에 맞는 풀을 고르고 두 부품을 충분히 칠해."
@@ -305,12 +305,18 @@ function updateAssemblyStatus(state) {
   updateEarlyCraftProgress(game.snapshot(), state.count / ASSEMBLY_TARGET * 100);
   updateStageProgress(game.snapshot(), state.count / ASSEMBLY_TARGET * 100, state.count >= ASSEMBLY_TARGET);
   const remaining = Math.ceil(state.remaining * 10) / 10;
-  const timeText = state.state === "sanding" ? "준비 중" : `${remaining.toFixed(1)}초`;
-  const countText = state.state === "sanding" ? "사포질 중" : `${state.count} / ${ASSEMBLY_TARGET}회`;
+  const isSanding = state.state === "sanding";
+  const timeText = isSanding ? "사포질 중" : `${remaining.toFixed(1)}초`;
+  const countText = isSanding ? "사포가 두 부품을 다듬는 중" : `${state.count} / ${ASSEMBLY_TARGET}회`;
   const time = document.getElementById("assembly-time");
   const count = document.getElementById("assembly-count");
   if (time.textContent !== timeText) time.textContent = timeText;
   if (count.textContent !== countText) count.textContent = countText;
+  if (game.snapshot().stage === 4) {
+    stageDescription.textContent = isSanding
+      ? "사포가 활 부품과 대나무를 다듬고 있어. 마무리되면 화면을 빠르게 터치해 두 부품을 끼워 맞춰!"
+      : `${ASSEMBLY_SECONDS}초 안에 화면을 ${ASSEMBLY_TARGET}번 터치해 두 부품을 끼워 맞춰!`;
+  }
   const progress = document.getElementById("assembly-progress");
   if (progress.max !== ASSEMBLY_TARGET) progress.max = ASSEMBLY_TARGET;
   if (progress.value !== state.count) progress.value = state.count;
@@ -328,6 +334,8 @@ function updateAssemblyStatus(state) {
 function startAssembly() {
   showEarlyIntro(4, () => {
     lastAssemblyCount = 0;
+    document.getElementById("assembly-time").textContent = "사포질 중";
+    document.getElementById("assembly-count").textContent = "사포가 활 부품과 대나무를 다듬고 있어";
     game.resetAttempt();
     assembly = new AssemblyGame(workshop, woodwork, bending, updateAssemblyStatus, finishAssembly);
     workshop.assembly = assembly;
@@ -639,7 +647,7 @@ function updateTutorial(now) {
     return;
   }
 
-  const cycleDuration = key.startsWith("glue-") ? 9000 : 3000;
+  const cycleDuration = key === "glue-choosing" ? 9000 : key === "glue-painting" ? 8000 : 3000;
   const elapsed = reducedMotion.matches ? cycleDuration / 4 : now - tutorialStart;
   const cycle = (elapsed % cycleDuration) / cycleDuration;
   let x;
@@ -649,6 +657,28 @@ function updateTutorial(now) {
     const rect = glueChoices.querySelector('[data-glue="2"]').getBoundingClientRect();
     x = rect.left + rect.width / 2;
     y = rect.top - 6 - (reducedMotion.matches ? 0 : (1 - Math.cos(elapsed / 250)) * 4);
+  } else if (key === "glue-painting") {
+    const passDuration = cycleDuration / 4;
+    const pass = Math.floor(elapsed / passDuration) % 4;
+    const passProgress = (elapsed % passDuration) / passDuration;
+    const targetIndex = pass < 2 ? 0 : 1;
+    const target = glue.targets[targetIndex];
+    let path;
+    if (targetIndex === 0) {
+      path = target.points.filter((_, index) => index % 3 === 1).sort((a, b) => a.x - b.x);
+    } else {
+      const centerZ = target.points.reduce((sum, point) => sum + point.z, 0) / target.points.length;
+      path = target.points.filter((_, index) => index % 5 === 2)
+        .sort((a, b) => Math.atan2(a.z - centerZ, a.x) - Math.atan2(b.z - centerZ, b.x));
+    }
+    if (path.length < 2) path = [...target.points].sort((a, b) => a.x - b.x);
+    const pathProgress = pass % 2 === 0 ? passProgress : 1 - passProgress;
+    const pathIndex = Math.min(path.length - 1, Math.floor(pathProgress * (path.length - 1)));
+    point = workshop.table.localToWorld(path[pathIndex].clone());
+    point.project(workshop.camera);
+    const rect = workshop.renderer.domElement.getBoundingClientRect();
+    x = rect.left + (point.x + 1) * rect.width / 2;
+    y = rect.top + (1 - point.y) * rect.height / 2;
   } else if (key === "winding") {
     const rect = windingPad.getBoundingClientRect();
     const angle = cycle * Math.PI * 2 - Math.PI / 2;

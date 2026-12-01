@@ -45,9 +45,9 @@ class Outro {
   buildEquipment() {
     this.equipment = new THREE.Group(); this.cameraRig.add(this.equipment); this.equipment.position.set(.56, -.5, -1.7); this.equipment.scale.setScalar(.27);
     this.playerBow = this.bow.bowGroup.clone(true);
-    this.playerBow.position.set(0, 0, 0);
+     this.playerBow.position.set(-.33, .081, -.324);
     this.playerBow.rotation.set(Math.PI, 0, -Math.PI / 2);
-    this.playerBow.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
+     this.playerBow.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
     this.playerBow.traverse(object => {
       if (['끈 감기 터치 영역', '시위 홈 절단 점선'].includes(object.name)) {
         object.visible = false;
@@ -73,11 +73,12 @@ class Outro {
     this.loadedArrow = this.createArrow(); this.loadedArrow.scale.setScalar(.9); this.loadedArrow.position.set(-.3, .15, -.4); this.loadedArrow.rotation.x = .16; this.equipment.add(this.loadedArrow);
     const crossMaterial = new THREE.MeshBasicMaterial({ color: '#fff9e8', depthTest: false });
     this.reticle = new THREE.Group(); this.reticle.position.set(0, 0, -3); this.cameraRig.add(this.reticle);
-    for (const rotation of [0, Math.PI / 2]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(.075, .006, .004), crossMaterial); bar.rotation.z = rotation; this.reticle.add(bar); }
+    this.reticle.renderOrder = 1000;
+    for (const rotation of [0, Math.PI / 2]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(.075, .006, .004), crossMaterial); bar.rotation.z = rotation; bar.renderOrder = 1000; this.reticle.add(bar); }
     const centerRing = new THREE.Mesh(new THREE.TorusGeometry(.025, .004, 6, 20), crossMaterial);
-    centerRing.position.z = -.003; this.reticle.add(centerRing);
+    centerRing.position.z = -.003; centerRing.renderOrder = 1000; this.reticle.add(centerRing);
     const centerDot = new THREE.Mesh(new THREE.CircleGeometry(.007, 12), crossMaterial);
-    centerDot.position.z = -.005; this.reticle.add(centerDot);
+    centerDot.position.z = -.005; centerDot.renderOrder = 1000; this.reticle.add(centerDot);
     this.reticleMaterial = crossMaterial;
     this.reticle.visible = false;
     this.aimPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 14);
@@ -98,7 +99,7 @@ class Outro {
     arrow.name = '화살'; return arrow;
   }
   updateString(draw) {
-    const points = [new THREE.Vector3(-1.8, .03, .35), new THREE.Vector3(0, .03, .35 + draw * .8), new THREE.Vector3(1.8, .03, .35)];
+    const points = [new THREE.Vector3(-1.8, .03, .35), new THREE.Vector3(0, .03, .35 + draw * .6), new THREE.Vector3(1.8, .03, .35)];
     const geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, .016, 6, false);
     this.playerString.geometry.dispose(); this.playerString.geometry = geometry;
   }
@@ -260,7 +261,7 @@ class Outro {
       this.aimZoom += (this.aimZoomTarget - this.aimZoom) * Math.min(1, delta * 5.5);
       const zoom = this.aimZoom;
       this.equipment.position.set(
-        THREE.MathUtils.lerp(.56, .12, zoom) + Math.sin(time * 1.4) * .015,
+        THREE.MathUtils.lerp(.56, .52, zoom) + Math.sin(time * 1.4) * .015,
         THREE.MathUtils.lerp(-.5, -.08, zoom) + Math.sin(time * 1.9) * .012,
         THREE.MathUtils.lerp(-1.7, -1.4, zoom)
       );
