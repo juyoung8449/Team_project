@@ -668,7 +668,7 @@
   </style>
   <link rel="stylesheet" href="assets/stage-restart.css">
   <script defer src="assets/stage-restart.js"></script>
-  <script src="assets/stage-help.js"></script>
+  <script src="assets/stage-help.js?v=position-lock"></script>
 </head>
 <body>
   <div id="scene" aria-label="3D 화살 공방: 뚝딱뚝딱 만들기 장면"></div>
@@ -2203,10 +2203,13 @@
         }
       }
 
+      const heatingHelpPosition = bamboo.position.clone();
       const stageHelp = window.createStageHelp({
         canvas: renderer.domElement,
         camera,
-        anchor: bamboo,
+        anchor: {
+          getWorldPosition: (point) => point.copy(phase === "idle" ? heatingHelpPosition : alignmentTarget)
+        },
         point: new THREE.Vector3(),
         task: () => phase === "idle" ? "heating"
         : phase === "pressing" && !isAssetTransitionActive && !isHamActionActive ? phase : null,
