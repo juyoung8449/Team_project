@@ -4,7 +4,7 @@
 // 휘어진 고리의 안쪽과 바깥쪽 간격이 다르므로 코일의 접선 방향 폭은 자동 보정합니다.
 const WIND_TURNS = 48;
 const WIND_INPUT_TURNS = 4.5;
-const WIND_SECONDS = 10;
+const WIND_SECONDS = 5;
 // 80% 미만에서 완료를 누르면 실패합니다. 80~99%는 계속 감도록 안내합니다.
 const WIND_MIN_FINISH = 0.8;
 const WIND_ROPE_RADIUS = 0.009;

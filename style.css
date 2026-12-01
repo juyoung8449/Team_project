@@ -248,7 +248,9 @@ dialog .primary-button { width: 100%; margin-top: 16px; }
   box-shadow: 0 5px 22px rgba(49,69,49,.16); color: #526e58; font-size: 16px;
 }
 .stage-panel .hud-bottom { justify-content: flex-end; }
-.stage-panel.trimming .hud-bottom { justify-content: flex-start; }
+.stage-panel .stage-actions { justify-content: flex-end; }
+.stage-panel .stage-actions .secondary-button, .stage-panel .stage-actions .primary-button { flex: 0 0 auto; }
+.stage-panel .glue-choices { position: absolute; bottom: calc(100% + 12px); }
 .winding-pad { background: transparent; }
 @media (max-width: 700px), (max-height: 550px) {
   .continuation-header { top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); left: max(10px, env(safe-area-inset-left)); }

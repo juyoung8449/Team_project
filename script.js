@@ -26,6 +26,8 @@ const assemblyInfo = document.getElementById("assembly-info");
 const assemblyActions = document.getElementById("assembly-actions");
 const assemblyRetry = document.getElementById("assembly-retry");
 const glueChoices = document.getElementById("glue-choices");
+const glueActions = document.getElementById("glue-actions");
+const glueRetry = document.getElementById("glue-retry");
 const windingInfo = document.getElementById("winding-info");
 const windingPad = document.getElementById("winding-pad");
 const windingActions = document.getElementById("winding-actions");
@@ -57,7 +59,7 @@ const earlyInstructions = [
   "점선을 따라 물소뿔 양끝을 드래그해 다듬어 봐.",
   "10초 안에 화면을 50번 빠르게 터치해 부품을 결합해.",
   "각궁에 맞는 풀을 고르고 두 부품 위를 붓으로 칠해 봐.",
-  "가이드 원이나 빈 작업 화면에서 한 방향으로 크게 원을 그려 밧줄을 감아 줘."
+  `가이드 원이나 빈 작업 화면에서 ${WIND_SECONDS}초 안에 한 방향으로 크게 원을 그려 밧줄을 감아 줘.`
 ];
 
 function bendingInstruction(zone) {
@@ -97,6 +99,7 @@ function updateStatus(state) {
   assemblyInfo.hidden = !canAssemble || !assembly;
   assemblyActions.hidden = !canAssemble || !assembly;
   glueChoices.hidden = !canGlue || !glue || glue.state !== "choosing";
+  glueActions.hidden = !canGlue || !glue || ["finishing", "done"].includes(glue.state);
   windingInfo.hidden = !canWind || !winding;
   windingActions.hidden = !canWind || !winding || ["stacking", "tying", "done"].includes(winding.state);
   windingPad.hidden = !canWind || !winding || !["ready", "running"].includes(winding.state);
@@ -819,6 +822,18 @@ windingRetry.addEventListener("click", () => {
   winding.reset();
   game.resetAttempt();
   updateStatus(game.snapshot());
+});
+glueRetry.addEventListener("click", () => {
+  if (!glue || !["untying", "sanding", "choosing", "failed", "painting"].includes(glue.state)) return;
+  resetTutorial();
+  glue.dispose();
+  glueSelectionError = false;
+  game.resetAttempt();
+  glue = new GlueGame(workshop, assembly, woodwork, updateGlueStatus, wrongGlue, finishGlue);
+  workshop.glue = glue;
+  glue.startIntro();
+  updateStatus(game.snapshot());
+  updateGlueStatus(glue.snapshot());
 });
 glueChoices.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-glue]");
