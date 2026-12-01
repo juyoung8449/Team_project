@@ -617,6 +617,12 @@
   <script src="assets/stage-pointer.js"></script>
   <script>
     const errorScreen = document.getElementById("load-error");
+    function announceStageReady() {
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "stage-ready", stage: "stage8" }, "*");
+      }
+    }
+
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
       (() => {
         "use strict";
@@ -1373,7 +1379,11 @@
 
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
-          window.location.href = "stage9.html";
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage9" }, "*");
+          } else {
+            window.location.href = "stage9.html";
+          }
         });
 
         window.addEventListener("resize", resize);
@@ -1400,9 +1410,11 @@
           updateNockGuide();
           renderer.render(scene, camera);
         });      })();
+      announceStageReady();
     }).catch((error) => {
       console.error("Three.js failed to load; the wire-wrapping stage could not start.", error);
       errorScreen.classList.add("is-visible");
+      announceStageReady();
     });
   </script>
 </body>

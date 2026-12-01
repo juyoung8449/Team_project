@@ -1,6 +1,89 @@
 .stage-controls {
   position: relative;
   flex: 0 0 auto;
+  z-index: 2;
+}
+
+.stage-controls .stage-picker-toggle {
+  cursor: pointer;
+  pointer-events: auto;
+  font-family: inherit;
+  text-align: left;
+}
+
+.stage-picker-toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.stage-picker-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+
+.stage-controls .stage-picker-toggle b,
+.stage-picker a[aria-current="step"] b {
+  background: #9bd5a9;
+  color: #14251b;
+}
+
+.stage-picker-toggle:hover,
+.stage-picker-toggle:focus-visible,
+.stage-picker-toggle[aria-expanded="true"] {
+  border-color: #9bd5a9;
+}
+
+.stage-picker {
+  position: absolute;
+  top: calc(200% + 16px);
+  right: 0;
+  width: max(100%, 200px);
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 172px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line, #445047);
+  border-radius: 14px;
+  background: #15201b;
+  color: #e8dfcc;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+  pointer-events: auto;
+}
+
+.stage-picker a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.stage-picker a b {
+  display: grid;
+  flex: 0 0 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: #354239;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-picker a:hover,
+.stage-picker a:focus-visible {
+  background: #33443a;
+}
+
+.stage-picker a[aria-current="step"] {
+  background: #294434;
+  color: #dcf2e1;
 }
 
 .stage-restart {

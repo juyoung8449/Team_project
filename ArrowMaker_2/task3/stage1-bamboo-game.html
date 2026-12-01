@@ -767,6 +767,12 @@
   <script src="../additionalAssets/bambooSpots.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
+    function announceStageReady() {
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "stage-ready", stage: "stage1" }, "*");
+      }
+    }
+
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
       (() => {
       "use strict";
@@ -2221,10 +2227,12 @@
       window.addEventListener("resize", resize);
       resize();
       animate();
+      announceStageReady();
       })();
     }).catch((error) => {
       console.error("Three.js failed to load; the 3D workshop could not start.", error);
       errorScreen.classList.add("is-visible");
+      announceStageReady();
     });
   </script>
 </body>

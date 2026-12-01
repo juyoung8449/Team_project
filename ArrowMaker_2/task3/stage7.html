@@ -506,6 +506,12 @@
   <script src="assets/stage7-bamboo.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
+    function announceStageReady() {
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "stage-ready", stage: "stage7" }, "*");
+      }
+    }
+
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
       (() => {
         "use strict";
@@ -837,7 +843,11 @@
 
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
-          window.location.href = "stage8.html";
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage8" }, "*");
+          } else {
+            window.location.href = "stage8.html";
+          }
         });
 
         window.addEventListener("resize", resize);
@@ -872,9 +882,11 @@
           renderer.render(scene, camera);
         });
       })();
+      announceStageReady();
     }).catch((error) => {
       console.error("Three.js failed to load; the wire-wrapping stage could not start.", error);
       errorScreen.classList.add("is-visible");
+      announceStageReady();
     });
   </script>
 </body>

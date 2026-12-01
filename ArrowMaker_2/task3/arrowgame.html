@@ -30,11 +30,12 @@
         display: block;
         border: 0;
         background: #17211e;
+        pointer-events: none;
         opacity: 0;
         transition: opacity .55s ease;
       }
 
-      .stage-frame.is-active { opacity: 1; }
+      .stage-frame.is-active { opacity: 1; pointer-events: auto; }
       .stage-frame.is-leaving { opacity: 0; pointer-events: none; }
 
       @media (prefers-reduced-motion: reduce) {
@@ -67,15 +68,15 @@
 
         if (
           message.type === "stage-navigation"
-          && (message.stage === "stage2" || message.stage === "stage3")
+          && (typeof message.stage === "string" && /^stage(?:[1-9]|1[0-3])$/.test(message.stage))
           && event.source === activeFrame.contentWindow
           && !pendingFrame
         ) {
           pendingStage = message.stage;
           pendingFrame = document.createElement("iframe");
           pendingFrame.className = "stage-frame";
-          pendingFrame.title = `대나무 공방 ${pendingStage === "stage2" ? "2단계" : "3단계"}`;
-          pendingFrame.src = `${pendingStage}.html`;
+          pendingFrame.title = `대나무 공방 ${pendingStage.slice(5)}단계`;
+          pendingFrame.src = pendingStage === "stage1" ? "stage1-bamboo-game.html" : `${pendingStage}.html`;
           stageHost.appendChild(pendingFrame);
           return;
         }

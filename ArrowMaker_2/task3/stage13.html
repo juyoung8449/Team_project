@@ -118,6 +118,12 @@
   <script src="assets/stage-pointer.js"></script>
   <script type="module">
     const errorScreen = document.getElementById("load-error");
+    function announceStageReady() {
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "stage-ready", stage: "stage13" }, "*");
+      }
+    }
+
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then((THREE) => {
       const host = document.getElementById("scene");
       const scene = new THREE.Scene();
@@ -280,9 +286,11 @@
       window.addEventListener("resize", resize);
       resize();
       renderer.setAnimationLoop(() => renderer.render(scene, camera));
+      announceStageReady();
     }).catch((error) => {
       console.error("Three.js failed to load; the exhibition could not start.", error);
       errorScreen.classList.add("is-visible");
+      announceStageReady();
     });
   </script>
 </body>

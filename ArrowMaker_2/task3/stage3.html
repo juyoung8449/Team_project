@@ -1253,7 +1253,11 @@
         }
         document.getElementById("retry-button").addEventListener("click", resetStage);
         document.getElementById("next-button").addEventListener("click", () => {
-          window.location.href = "stage4.html";
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "stage-navigation", stage: "stage4" }, "*");
+          } else {
+            window.location.href = "stage4.html";
+          }
         });
 
         window.addEventListener("resize", resize);
