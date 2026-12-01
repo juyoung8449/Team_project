@@ -81,6 +81,16 @@
   pointer-events: auto;
 }
 
+.stage-picker[popover] {
+  position: fixed;
+  inset: auto;
+  top: var(--stage-picker-top);
+  max-height: calc(100dvh - var(--stage-picker-top) - 8px);
+  margin: 0;
+}
+
+.is-stage-picker-open #interface { z-index: 30; }
+
 .stage-picker a {
   display: flex;
   align-items: center;

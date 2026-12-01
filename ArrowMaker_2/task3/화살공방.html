@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>대나무 공방 - 전체 과정</title>
+    <title>화살 공방 - 전체 과정</title>
     <style>
       * {
         box-sizing: border-box;
@@ -60,7 +60,7 @@
       function createStageFrame(stage) {
         const frame = document.createElement("iframe");
         frame.className = "stage-frame";
-        frame.title = `대나무 공방 ${stage.slice(5)}단계`;
+        frame.title = `화살 공방 ${stage.slice(5)}단계`;
         frame.src = stage === "stage1" ? "stage1-bamboo-game.html" : `${stage}.html`;
         return frame;
       }

@@ -30,7 +30,7 @@
     if (window.parent !== window) {
       window.parent.postMessage({ type: "stage-restart" }, "*");
     } else {
-      window.location.href = new URL("arrowgame.html", window.location.href).href;
+      window.location.href = new URL("화살공방.html", window.location.href).href;
     }
   });
 
@@ -38,11 +38,26 @@
   picker.id = "stage-picker";
   picker.className = "stage-picker";
   picker.setAttribute("aria-label", "단계 빠른 이동");
+  const supportsPopover = typeof picker.showPopover === "function";
+  if (supportsPopover) picker.setAttribute("popover", "manual");
   picker.hidden = true;
   controls.appendChild(picker);
 
+  function positionPicker() {
+    const bounds = controls.getBoundingClientRect();
+    picker.style.setProperty("--stage-picker-top", `${bounds.bottom + bounds.height + 16}px`);
+    picker.style.right = `${Math.max(8, window.innerWidth - bounds.right)}px`;
+    picker.style.width = `${Math.max(200, bounds.width)}px`;
+  }
+
   function setPickerOpen(open) {
+    if (supportsPopover && !open) picker.hidePopover();
     picker.hidden = !open;
+    if (supportsPopover && open) {
+      positionPicker();
+      picker.showPopover();
+    }
+    if (!supportsPopover) document.body.classList.toggle("is-stage-picker-open", open);
     toggle.setAttribute("aria-expanded", String(open));
   }
 
@@ -70,6 +85,9 @@
   });
 
   toggle.addEventListener("click", () => setPickerOpen(picker.hidden));
+  window.addEventListener("resize", () => {
+    if (supportsPopover && !picker.hidden) positionPicker();
+  });
   document.addEventListener("pointerdown", (event) => {
     if (!picker.hidden && !controls.contains(event.target)) setPickerOpen(false);
   });
