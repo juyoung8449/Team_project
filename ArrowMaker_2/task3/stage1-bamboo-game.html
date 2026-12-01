@@ -690,10 +690,12 @@
     <section class="intro" aria-live="polite">
       <p class="eyebrow">STAGE 01 &nbsp; / &nbsp; BAMBOO</p>
       <h1>불에 달구고<br><em>곧게 펴기</em></h1>
-      <p id="instruction">대나무를 잡아 화로의 원통 입구에 넣어주세요.</p>
+      <!-- <p id="instruction">대나무를 잡아 화로의 원통 입구에 넣어주세요.</p> -->
+      <p id="instruction">대나무를 화로 입구로 끌어다 놓으면 자동으로 구워져요.</p>
       <div class="gesture-note">
         <span class="gesture-icon" aria-hidden="true"></span>
-        <span>대나무를 잡고 원통 안으로 밀어 넣어보세요</span>
+        <!-- <span>대나무를 잡고 원통 안으로 밀어 넣어보세요</span> -->
+        <span>대나무를 원통 입구까지 끌어다 놓으세요</span>
       </div>
     </section>
 
@@ -738,7 +740,8 @@
           <div id="gauge-fill"></div>
         </div>
         <div class="gauge-label">
-          <span id="gauge-hint">대나무를 원통 안에 넣어주세요</span>
+          <!-- <span id="gauge-hint">대나무를 원통 안에 넣어주세요</span> -->
+          <span id="gauge-hint">원통에 넣으면 가열을 시작해요</span>
           <span id="gauge-state">가열 준비</span>
         </div>
       </div>
@@ -1474,12 +1477,12 @@
       const dragOffset = new THREE.Vector3();
       let isDragging = false;
       let bambooInTube = false;
-      let isBambooRoasting = false;
       let phase = "idle";
       let heatProgress = 0;
       let animationClock = 0;
       let phaseClock = 0;
       let alignmentStart = new THREE.Vector3();
+      const alignmentExit = new THREE.Vector3();
       let alignmentTarget = new THREE.Vector3();
       let alignmentRotationStart = 0;
       const bambooOrbitOrigin = new THREE.Vector3();
@@ -1794,11 +1797,12 @@
         updateInteractionGuide();
         heatProgress = 0;
         lastProgressValue = -1;
-        isBambooRoasting = true;
         gestureNote.classList.add("is-hidden");
-        gaugeHint.textContent = "대나무를 원통 안에서 굽고 있어요";
+        // gaugeHint.textContent = "대나무를 원통 안에서 굽고 있어요";
+        gaugeHint.textContent = "화로에 꽂힌 대나무가 자동으로 구워지고 있어요";
         gaugeState.textContent = "가열 중";
-        setInstruction("대나무를 원통 안에 둔 채 기다려주세요. 놓으면 처음부터 다시 시작합니다.");
+        // setInstruction("대나무를 원통 안에 둔 채 기다려주세요. 놓으면 처음부터 다시 시작합니다.");
+        setInstruction("대나무가 화로에 꽂혔어요. 다 구워지면 자동으로 나와요.");
         fireMarker.classList.add("is-hot");
         updateBambooColor(0);
         syncProgress();
@@ -1807,18 +1811,42 @@
       function beginAlignment() {
         phase = "aligning";
         phaseClock = 0;
-        isBambooRoasting = false;
         fireMarker.classList.remove("is-hot");
-        if (bambooInTube) {
-          setBambooTubeState(false);
-          bamboo.position.y -= maximumBambooArch / 2;
-        }
         alignmentStart.copy(bamboo.position);
+        alignmentExit.copy(brazier.localToWorld(new THREE.Vector3(
+          -BRAZIER_LENGTH / 2,
+          BRAZIER_BOTTOM + BRAZIER_OPENING_HEIGHT,
+          0
+        )));
+        const tubeAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(brazier.quaternion);
+        alignmentExit.addScaledVector(tubeAxis, -(bambooLength / 2 + bambooRadius + 0.05));
         alignmentTarget.set(0, TABLE_TOP + 0.056, camera.aspect < 0.8 ? 0 : 1.28);
         alignmentRotationStart = bamboo.rotation.y;
         gaugeHint.textContent = "정면으로 대나무를 정렬하고 있어요";
         gaugeState.textContent = "정렬 중";
-        setInstruction("가열이 끝났어요. 대나무를 정면으로 가져옵니다.");
+        // setInstruction("가열이 끝났어요. 대나무를 정면으로 가져옵니다.");
+        setInstruction("다 구워진 대나무가 화로에서 나와요.");
+      }
+
+      function updateAlignment(delta) {
+        phaseClock += delta;
+        if (bambooInTube) {
+          const progress = Math.min(phaseClock / 0.55, 1);
+          bamboo.position.lerpVectors(alignmentStart, alignmentExit, easeInOutCubic(progress));
+          if (progress === 1) {
+            setBambooTubeState(false);
+            bamboo.position.y -= maximumBambooArch / 2;
+            alignmentStart.copy(bamboo.position);
+            phaseClock = 0;
+          }
+          return;
+        }
+
+        const progress = Math.min(phaseClock / 1.05, 1);
+        const eased = easeInOutCubic(progress);
+        bamboo.position.lerpVectors(alignmentStart, alignmentTarget, eased);
+        bamboo.rotation.y = THREE.MathUtils.lerp(alignmentRotationStart, 0, eased);
+        if (progress === 1) finishAlignment();
       }
 
       function finishAlignment() {
@@ -1859,8 +1887,6 @@
         isHamActionActive = false;
         hamActionClock = 0;
         bambooInTube = false;
-        isBambooRoasting = false;
-        bambooOrbitClock = 0;
         isAssetTransitionActive = false;
         assetTransitionClock = 0;
         brazier.position.copy(brazierRestPosition);
@@ -1877,10 +1903,12 @@
         nextButton.disabled = true;
         gaugeCard.classList.remove("is-hidden");
         fireMarker.classList.remove("is-hot");
-        gaugeHint.textContent = "대나무를 원통 안에 넣어주세요";
+        // gaugeHint.textContent = "대나무를 원통 안에 넣어주세요";
+        gaugeHint.textContent = "원통에 넣으면 가열을 시작해요";
         gaugeState.textContent = "가열 준비";
         gestureNote.classList.remove("is-hidden");
-        setInstruction("대나무를 잡아 화로의 원통 입구에 넣어주세요.");
+        // setInstruction("대나무를 잡아 화로의 원통 입구에 넣어주세요.");
+        setInstruction("대나무를 화로 입구로 끌어다 놓으면 자동으로 구워져요.");
         lastProgressValue = -1;
         syncProgress();
         toast.classList.remove("is-visible");
@@ -1911,8 +1939,7 @@
       });
 
       renderer.domElement.addEventListener("pointermove", (event) => {
-        if (!isDragging || (phase !== "idle" && phase !== "heating")) return;
-        if (phase === "heating" && bambooInTube) return;
+        if (!isDragging || phase !== "idle") return;
         const point = pointOnDragPlane(event, dragPoint);
         if (!point) return;
         const canvasRect = renderer.domElement.getBoundingClientRect();
@@ -1921,6 +1948,7 @@
         bamboo.position.z = THREE.MathUtils.clamp(point.z + dragOffset.z, -1.75, 1.75);
         camera.updateMatrixWorld(true);
         const currentBambooPositions = getBambooScreenPositions(canvasRect);
+        /* 기존에는 원통 안에 잡고 있는 동안만 가열
         let localPosition = getBambooLocalPosition();
         if (!bambooInTube && isBambooNearTubeOpening(
           previousBambooPositions,
@@ -1953,16 +1981,28 @@
             setInstruction("대나무를 잡아 화로의 원통 입구에 넣어주세요.");
           }
         }
+        */
+        if (isBambooNearTubeOpening(previousBambooPositions, currentBambooPositions, canvasRect)
+          || isBambooInsideTube(getBambooLocalPosition())) {
+          snapBambooToTube();
+          beginHeating();
+          releaseBambooDrag(event);
+        }
       });
 
-      function endDrag(event) {
-        if (!isDragging) return;
+      function releaseBambooDrag(event) {
         isDragging = false;
         document.body.classList.remove("is-dragging");
         if (renderer.domElement.hasPointerCapture(event.pointerId)) {
           renderer.domElement.releasePointerCapture(event.pointerId);
         }
-        if (phase === "idle" || phase === "heating") resetGame();
+      }
+
+      function endDrag(event) {
+        if (!isDragging) return;
+        releaseBambooDrag(event);
+        // if (phase === "idle" || phase === "heating") resetGame();
+        if (phase === "idle") resetGame();
       }
 
       renderer.domElement.addEventListener("pointerup", endDrag);
@@ -2168,11 +2208,11 @@
         camera,
         anchor: bamboo,
         point: new THREE.Vector3(),
-        task: () => phase === "idle" || phase === "heating" ? "heating"
+        task: () => phase === "idle" ? "heating"
         : phase === "pressing" && !isAssetTransitionActive && !isHamActionActive ? phase : null,
         progress: () => phase + ":" + straighteningStarted.filter(Boolean).length,
         advance() {
-          if (phase === "idle" || (phase === "heating" && !bambooInTube)) {
+          if (phase === "idle") {
             snapBambooToTube();
             beginHeating();
           } else if (phase === "pressing" && !isAssetTransitionActive && !isHamActionActive) {
@@ -2196,7 +2236,8 @@
         fireLight.intensity = 25 + Math.sin(animationClock * 11) * 3.5;
         heatRingMaterial.opacity = 0.19 + (Math.sin(animationClock * 2.4) + 1) * 0.035;
 
-        if (phase === "heating" && (isDragging || stageHelp.running) && isBambooRoasting) {
+        // 기존 조건: phase === "heating" && (isDragging || stageHelp.running) && isBambooRoasting
+        if (phase === "heating" && bambooInTube) {
           heatProgress = Math.min(1, heatProgress + delta / 4.5);
           bambooOrbitClock += delta;
           applyBambooOrbit(bambooOrbitClock * Math.PI * 2 * BAMBOO_ORBIT_FREQUENCY_HZ);
@@ -2204,12 +2245,7 @@
           syncProgress();
           if (heatProgress >= 1) beginAlignment();
         } else if (phase === "aligning") {
-          phaseClock += delta;
-          const amount = Math.min(phaseClock / 1.05, 1);
-          const eased = easeInOutCubic(amount);
-          bamboo.position.lerpVectors(alignmentStart, alignmentTarget, eased);
-          bamboo.rotation.y = THREE.MathUtils.lerp(alignmentRotationStart, 0, eased);
-          if (amount >= 1) finishAlignment();
+          updateAlignment(delta);
         } else if (phase === "pressing") {
           updateHamAction(delta);
           let geometryChanged = false;
