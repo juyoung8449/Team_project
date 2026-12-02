@@ -200,6 +200,7 @@ class WoodworkGame {
     }
     this.lastPoint = point;
     if (changed) {
+      SoundFX.play("saw");
       this.surface.instanceMatrix.needsUpdate = true;
       this.addDust(point);
       this.onChange(this.result());

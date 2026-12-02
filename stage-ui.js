@@ -114,6 +114,7 @@ class StageUI {
   showPraise(score) {
     const label = score >= 95 ? "Perfect!" : score >= 80 ? "Good!" : "";
     if (!label) return;
+    SoundFX.play("chime");
     clearTimeout(this.praiseTimer);
     for (const sticker of document.querySelectorAll(".praise-sticker")) {
       sticker.textContent = label;

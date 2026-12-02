@@ -295,6 +295,7 @@ function updateWoodStatus(result) {
 
 function finishWoodwork() {
   if (!woodwork || !woodwork.active || !woodwork.result().passed) return;
+  SoundFX.play("snap");
   woodwork.stop();
   updateStatus(game.snapshot());
   woodActions.hidden = true;
@@ -602,6 +603,8 @@ function updateHeatOverlay(show, showGuide = false) {
 
 function updateTutorial(now) {
   const state = game.snapshot();
+  if (!workshop.continuationActive) SoundFX.loop("fire", state.phase === "stage" && state.stage === 2 && !!bending && bending.state === "ready" && bending.heating && !stageUI.dialog.open && !resultDialog.open);
+  if (state.phase === "stage" && state.stage === 5 && glue && glue.state === "sanding" && !stageUI.dialog.open && !resultDialog.open) SoundFX.play("sand");
   const rapidCue = document.getElementById("rapid-cue");
   const showRapid = !stagePanel.hidden && !stageUI.dialog.open && !resultDialog.open && state.phase === "stage" &&
     state.stage === 4 && assembly && ["waiting", "running"].includes(assembly.state);
@@ -775,6 +778,7 @@ function finishCarving() {
   if (!workshop.carving || game.snapshot().phase !== "stage" || game.snapshot().stage !== 1) return;
   const result = workshop.carvingResult();
   if (!result.passed) return;
+  SoundFX.play("snap");
   stageUI.showPraise(100);
   workshop.setCarving(false);
   workshop.completeCarving(() => {

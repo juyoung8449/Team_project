@@ -300,6 +300,7 @@ class WindingGame {
       this.inputTarget = event.currentTarget;
       this.lastPoint = { x: event.clientX, y: event.clientY };
       this.lastAngle = angle;
+      this.lastSoundMoveAt = performance.now();
       this.signedAngle = this.progressAngle;
       this.inputTarget.setPointerCapture(event.pointerId);
     };
@@ -324,6 +325,10 @@ class WindingGame {
       if (this.state === "ready") this.start();
       if (this.state !== "running") return;
       if (performance.now() >= this.deadline) { this.fail("time"); return; }
+      const soundNow = performance.now();
+      const angularSpeed = Math.abs(delta) / Math.max(.001, (soundNow - this.lastSoundMoveAt) / 1000);
+      this.lastSoundMoveAt = soundNow;
+      SoundFX.play("rope", Math.min(1, angularSpeed / 10));
       if (!this.direction) this.direction = Math.sign(delta);
       this.hintVisible = false;
       this.message = "";

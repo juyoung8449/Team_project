@@ -625,6 +625,7 @@ class WorkshopScene {
     }
     this.lastPointer = localHit;
     if (changed) {
+      SoundFX.play("saw");
       this.traceLine.instanceMatrix.needsUpdate = true;
       this.surface.instanceMatrix.needsUpdate = true;
     }

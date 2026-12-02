@@ -397,6 +397,7 @@ class GlueGame {
     }
     this.lastPoint = point;
     if (!changed) return;
+    SoundFX.play("brush");
     this.targets.forEach((target) => { target.layer.instanceMatrix.needsUpdate = true; });
     if (this.targets.every((target) => target.count / target.points.length >= GLUE_COVERAGE_TARGET)) {
       this.stopDrag();

@@ -345,6 +345,7 @@ class AssemblyGame {
       return;
     }
     this.count++;
+    SoundFX.play("knock", this.count / ASSEMBLY_TARGET);
     this.remaining = (this.deadline - now) / 1000;
     this.setProgress(this.count / ASSEMBLY_TARGET);
     this.hitAt = now;

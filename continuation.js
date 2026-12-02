@@ -76,6 +76,8 @@ class ContinuationGame {
   }
 
   setStep(index) {
+    SoundFX.stopAll();
+    this.drawSoundSecond = 0;
     this.clearDrawReleaseMessage();
     setHelpOpen(false);
     document.getElementById("continuation-dialogue").hidden = true;
@@ -173,6 +175,8 @@ class ContinuationGame {
 
   finishInteraction() {
     this.pointerDown = false;
+    SoundFX.loop("tension", false);
+    if (this.state === "STEP_5" || this.state === "STEP_6") SoundFX.play("bend", 1);
     this.clearDrawReleaseMessage();
     this.retryButton.disabled = true;
     this.guide.playGesture(null);
@@ -192,6 +196,7 @@ class ContinuationGame {
     const point = this.bow.pick(event, this.camera, this.canvas);
     if (this.state === "STEP_5") {
       const completed = this.bow.startInteraction(point);
+      if (this.bow.validPoint(point)) SoundFX.play("knock", this.bow.progress);
       this.setProgress(this.bow.progress);
       this.updateWindingHud();
       if (completed) this.finishInteraction();
@@ -207,7 +212,13 @@ class ContinuationGame {
     if (!this.active || this.awaitingIntro) return;
     if (this.outro.phase !== "idle") { this.outro.pointerMove(event); return; }
     if (!this.pointerDown || this.bow.cutscene) return;
+    const previousPoint = this.bow.lastPoint && this.bow.lastPoint.clone();
     const completed = this.bow.moveInteraction(this.bow.pick(event, this.camera, this.canvas));
+    if (previousPoint && this.bow.lastPoint && previousPoint.distanceTo(this.bow.lastPoint) > .003) {
+      if (["STEP_1", "STEP_4", "STEP_7", "STEP_8"].includes(this.state)) SoundFX.play("sand");
+      else if (["STEP_2", "STEP_3"].includes(this.state)) SoundFX.play("swish");
+      else if (this.state === "STEP_6") SoundFX.play("bend", this.bow.progress);
+    }
     this.setProgress(this.bow.progress);
     if (completed) this.finishInteraction();
   }
@@ -222,6 +233,7 @@ class ContinuationGame {
 
   cancelPointer() {
     if (!this.active || this.awaitingIntro) return;
+    SoundFX.loop("tension", false);
     if (this.outro.phase === "charging") this.outro.cancelCharge();
     else if (this.outro.phase === "idle") {
       this.pointerDown = false;
@@ -314,6 +326,7 @@ class ContinuationGame {
     }
     this.guide.update(time);
     const completed = this.bow.update(time, delta);
+    SoundFX.loop("fire", this.state === "STEP_3" && !!this.bow.cutscene);
     if (this.index === 4) {
       document.getElementById("continuation-time").textContent = `${Math.max(0, this.bow.windingRemaining).toFixed(1)}초`;
     }
@@ -346,6 +359,8 @@ class ContinuationGame {
       return;
     }
     if (completed) {
+      SoundFX.loop("fire", false);
+      SoundFX.loop("tension", false);
       stageUI.showPraise(100);
       this.celebration = { start: time, baseY: this.bow.group.position.y };
     }

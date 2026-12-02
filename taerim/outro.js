@@ -143,6 +143,7 @@ class Outro {
     this.group.visible = true; this.cameraRig.visible = true; this.ui.setMode('archery'); this.restart();
   }
   restart() {
+    SoundFX.stopAll();
     this.phase = 'aim'; this.hitCount = 0; this.shotsLeft = 3; this.charge = 0; this.flight = null; this.aim.set(0, 0, 0);
     for (const arrow of this.shots) {
       this.group.remove(arrow);
@@ -180,6 +181,8 @@ class Outro {
   }
   pointerUp() {
     if (this.phase !== 'charging') return;
+    SoundFX.loop('aim', false);
+    SoundFX.play('whoosh');
     this.updateAimPoint();
     const destination = this.aimPoint.clone();
     const validPower = this.charge >= .55 && this.charge <= .85;
@@ -211,6 +214,7 @@ class Outro {
   }
   cancelCharge() {
     if (this.phase !== 'charging') return;
+    SoundFX.loop('aim', false);
     this.phase = 'aim'; this.charge = 0; this.aimZoomTarget = 0; this.reticle.visible = false;
     this.loadedArrow.position.z = -.4; this.updateString(0); this.ui.setPower(0);
   }
@@ -233,27 +237,11 @@ class Outro {
     this.camera.position.set(0, 3.5, 1.8); this.camera.lookAt(0, 1.8, -7); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
     this.ceremonyFinished = false;
     this.medalSoundPlayed = [false, false];
-    try { const AudioContext = window.AudioContext || window.webkitAudioContext; if (AudioContext) { this.audioContext = this.audioContext || new AudioContext(); this.audioContext.resume().catch(() => {}); } } catch { this.audioContext = null; }
-    try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) {
-        this.audioContext = this.audioContext || new AudioContext();
-        this.audioContext.resume().catch(error => console.warn('입단식 효과음을 재생할 수 없습니다:', error));
-      }
-    } catch (error) {
-      console.warn('입단식 효과음을 준비할 수 없습니다:', error);
-      this.audioContext = null;
-    }
     this.badges.visible = true; for (const medal of this.medals) medal.scale.setScalar(.001);
     this.ui.setMode('ceremony'); this.ui.setDialogue('너 오늘 정말 멋졌어. 각궁 만들기를 마스터 하다니 대단해. 이제부터 너를 우리의 화랑에 입단시켜주겠다 하하하 축하한다!');
   }
   playMedalSound() {
-    if (!this.audioContext || this.audioContext.state !== 'running') return;
-    const now = this.audioContext.currentTime;
-    const oscillator = this.audioContext.createOscillator(); const volume = this.audioContext.createGain();
-    oscillator.type = 'triangle'; oscillator.frequency.setValueAtTime(740, now); oscillator.frequency.exponentialRampToValueAtTime(260, now + .16);
-    volume.gain.setValueAtTime(.12, now); volume.gain.exponentialRampToValueAtTime(.001, now + .24);
-    oscillator.connect(volume); volume.connect(this.audioContext.destination); oscillator.start(now); oscillator.stop(now + .25);
+    SoundFX.play('badge');
   }
   update(time, delta) {
     if (this.phase === 'idle') return;
@@ -274,6 +262,7 @@ class Outro {
       if (this.phase === 'charging') {
         this.placeReticleAtPointer();
         this.charge = Math.min(1, this.charge + delta * .42); this.ui.setPower(this.charge);
+        SoundFX.loop('aim', true, this.charge);
         this.loadedArrow.position.z = -.4 + this.charge * .6; this.updateString(this.charge);
         const swayX = Math.sin(time * 2.1) * .006;
         const swayY = Math.sin(time * 1.6) * .009;
@@ -289,7 +278,12 @@ class Outro {
       flight.arrow.position.lerpVectors(flight.start, flight.destination, t); flight.arrow.position.y += Math.sin(Math.PI * t) * 1.3;
       const direction = flight.destination.clone().sub(flight.start); direction.y += Math.cos(Math.PI * t) * 1.3 * Math.PI; flight.arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), direction.normalize());
       if (t >= 1) {
-        if (flight.validPower && Math.hypot(flight.destination.x - targetCenter.x, flight.destination.y - targetCenter.y) <= targetRadius) this.hitCount++;
+        const distance = Math.hypot(flight.destination.x - targetCenter.x, flight.destination.y - targetCenter.y);
+        if (flight.validPower && distance <= targetRadius) this.hitCount++;
+        if (flight.validPower && Math.abs(flight.destination.x) <= 1.4 && Math.abs(flight.destination.y - targetCenter.y) <= 1.4) {
+          SoundFX.play('hit');
+          if (distance <= targetRadius) SoundFX.play('chime');
+        } else SoundFX.play('thud');
         this.flight = null; this.charge = 0; this.aimZoomTarget = 0; this.ui.setPower(0); this.updateString(0); this.loadedArrow.position.z = -.4;
         if (this.shotsLeft === 0) this.showResult(); else { this.phase = 'aim'; this.loadedArrow.visible = true; }
       }
@@ -315,6 +309,7 @@ class Outro {
     }
   }
   stop() {
+    SoundFX.stopAll();
     this.phase = 'idle'; this.group.visible = false; this.cameraRig.visible = false; this.workshop.visible = true; this.bow.group.visible = true; this.hwarang.group.visible = true;
     this.hwarang.group.position.copy(this.initialCharacterPosition); this.hwarang.group.rotation.copy(this.initialCharacterRotation); this.hwarang.leftArm.rotation.z = 0;
     this.aimZoom = 0; this.aimZoomTarget = 0; this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix();
